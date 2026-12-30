@@ -18,7 +18,8 @@ void vertex() {
 void fragment() {
 	vec4 l = texture(leaf_tex, UV);
 	ALBEDO = l.rgb * vc * tint_a * mix(vec3(0.86, 0.95, 0.85), vec3(1.12, 1.04, 0.95), hue);
-	ALPHA = l.a; ALPHA_SCISSOR_THRESHOLD = 0.38;
+	float near = smoothstep(0.7, 2.4, -VERTEX.z); // leaves thin out right in front of the camera
+	ALPHA = l.a * step(fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))), near + 0.001); ALPHA_SCISSOR_THRESHOLD = 0.38;
 	if (!FRONT_FACING) NORMAL = -NORMAL;
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, 0.15));
 	BACKLIGHT = ALBEDO * 0.55; ROUGHNESS = 1.0;

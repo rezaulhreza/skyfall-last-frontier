@@ -19,7 +19,8 @@ func setup(t: String, sc: float) -> void:
 	var cs := CollisionShape3D.new(); cs.shape = _shape(t, sc); add_child(cs)
 	if spec[3] == "tree": cs.position.y = 2.2 * sc
 	elif spec[3] == "pole": cs.position.y = 1.8
-	elif spec[3] == "cafe": cs.position.y = 0.4
+	elif spec[3] == "cafe": # table, plus the canopy so the camera and players never end up inside it
+		cs.position.y = 0.4; var top := CollisionShape3D.new(); var c := CylinderShape3D.new(); var bb := mesh.mesh.get_aabb(); c.radius = minf(bb.size.x, bb.size.z) * 0.46 * sc; c.height = 0.4 * sc; top.shape = c; top.position.y = (bb.end.y - 0.38) * sc; add_child(top)
 	if t in ["bench", "planter", "cafe", "stall"]: mesh.visibility_range_end = 140.0
 	if t in ["stall", "cafe"]: mesh.set_instance_shader_parameter("tint_b", [Color(0.95, 0.42, 0.32), Color(0.16, 0.62, 0.64), Color(0.96, 0.72, 0.28), Color(0.30, 0.46, 0.80)].pick_random())
 func _shape(t: String, sc: float) -> Shape3D:
