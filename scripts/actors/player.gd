@@ -19,8 +19,14 @@ var orbit := 0.0
 var target_dist := 100.0
 var assist: Fighter
 var spectate: Fighter
+var ghost := MeshInstance3D.new()   # shows where the selected piece will go
+var ghost_mat := ShaderMaterial.new()
+const GHOST_OK := Color(0.22, 0.88, 0.70)
+const GHOST_HOLD := Color(0.62, 0.48, 1.0)
+const GHOST_BAD := Color(1.0, 0.36, 0.28)
 func _ready() -> void:
 	cam.far = 5000.0; cam.near = 0.08; cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(cam); cam.current = true; cam.top_level = true
+	ghost_mat.shader = load("res://shaders/ghost.gdshader"); ghost.material_override = ghost_mat; ghost.top_level = true; ghost.visible = false; ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; ghost.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF; add_child(ghost)
 	f.hurt.connect(func(d, _b, _h): shake(clampf(d / 60.0, 0.12, 0.6)); Settings.rumble(0.3, clampf(d / 50.0, 0.2, 1.0), 0.18))
 func shake(a: float) -> void: trauma = minf(1.0, trauma + a); if a > 0.25: Settings.rumble(a * 0.6, a, 0.25)
 func kick(k: float) -> void: pitch += deg_to_rad(k * 0.75); yaw += deg_to_rad(randf_range(-0.3, 0.3) * k); kick_v += deg_to_rad(k * 0.42); trauma = minf(1.0, trauma + k * 0.035); Settings.rumble(clampf(k * 0.12, 0.05, 0.6), clampf(k * 0.22, 0.12, 1.0), 0.06 + k * 0.02)
@@ -56,6 +62,12 @@ func think(dt: float) -> void:
 		else: f.reload()
 	for i in 5: if Input.is_action_just_pressed("slot%d" % (i + 1)): f.select(i)
 	_look(dt); f.i_yaw = yaw; f.i_pitch = pitch; _aim()
+func _preview() -> void:
+	ghost.visible = f.building and enabled and not auto and f.alive() and f.state in [Fighter.GROUND, Fighter.AIR, Fighter.SLIDE]
+	if not ghost.visible: return
+	var q := f.plan(); var id: String = "b_floor" if q.id == "b_lift" else q.id
+	if ghost.get_meta("id", "") != id: ghost.mesh = Assets.mesh(id); ghost.set_meta("id", id)
+	ghost.global_transform = G.structures.xf(q.key, q.dir); ghost_mat.set_shader_parameter("tint", GHOST_BAD if q.why != "" else GHOST_HOLD if q.hold else GHOST_OK)
 func _look(dt: float) -> void:
 	var rs := _stick(JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y); var sp := Settings.sens * (Settings.ads_sens * clampf(cam.fov / 60.0, 0.4, 1.0) if f.i_aim else 1.0); assist = null
 	if Settings.pad and Settings.aim_assist > 0.0 and f.gun(): # slow the reticle over a target and nudge it gently
@@ -94,5 +106,6 @@ func _process(dt: float) -> void:
 	var full := scope and t.rig.mod.aim_w > 0.85; if full: piv = p + Vector3.UP * (t.height - 0.2); d = 0.0
 	if d < dist: dist = d if not full else dist
 	var sh := trauma * trauma; var n := Time.get_ticks_msec() * 0.03; b = b * Basis.from_euler(Vector3(sin(n * 1.7) * 0.030, sin(n * 2.1 + 1.0) * 0.030, sin(n * 1.3 + 2.0) * 0.045) * sh)
+	_preview()
 	cam.global_transform = Transform3D(b, piv + b.z * d); cam.fov = fov; if st != Fighter.DEAD: t.rig.visible = not full and d > 0.55
 	RenderingServer.global_shader_parameter_set("hero_pos", p)
