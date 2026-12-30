@@ -29,7 +29,7 @@ static func button(t: String, cb: Callable, size := 24, w := 0) -> Button:
 	var b := Button.new(); b.text = t; b.add_theme_font_size_override("font_size", size); b.custom_minimum_size = Vector2(w, size * 2.1); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.pressed.connect(func(): Sfx.ui("click", -4.0); cb.call()); b.focus_entered.connect(func(): Sfx.ui("tick", -10.0)); b.mouse_entered.connect(func(): if b.is_visible_in_tree() and not b.disabled: b.grab_focus()); return b
 static func text(ci: CanvasItem, p: Vector2, t: String, size := 20, c := CREAM, f: Font = null, al := 0, shadow := true) -> void: # al: 0 left, 1 centre, 2 right
 	var fo: Font = f if f else theme.default_font; var w := fo.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x; var q := p - Vector2(w * 0.5 * al, 0)
-	if shadow: ci.draw_string_outline(fo, q + Vector2(0, 1), t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, maxi(3, size / 6), Color(INK, 0.62 * c.a))
+	if shadow: ci.draw_string_outline(fo, q + Vector2(0, 1), t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, maxi(5, size / 4), Color(INK, 0.78 * c.a))
 	ci.draw_string(fo, q, t, HORIZONTAL_ALIGNMENT_LEFT, -1, size, c)
 static func glyph(ci: CanvasItem, c: Vector2, key: String, r := 15.0) -> float: # returns width used
 	var names := {UP = "▲", DOWN = "▼", LEFT = "◀", RIGHT = "▶", TOUCHPAD = "Pad", OPTIONS = "≡", CREATE = "Share", Space = "Space", Escape = "Esc", LMB = "LMB", RMB = "RMB"}

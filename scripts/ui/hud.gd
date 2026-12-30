@@ -168,7 +168,7 @@ func _mini(vs: Vector2, p: Fighter) -> void:
 	else: UI.text(c, Vector2(m.x, y + 30), "Ground is stable", 21, UI.DIM, null, 1)
 	_panel(Rect2(m.x - r, y + 52, r - 4, 44), 0.62, 10); _panel(Rect2(m.x + 4, y + 52, r - 4, 44), 0.62, 10); UI.text(c, Vector2(m.x - r + 14, y + 82), str(b.alive), 25, Color.WHITE, UI.bold); UI.text(c, Vector2(m.x - r + 40, y + 81), "left", 19, UI.DIM); UI.text(c, Vector2(m.x + 18, y + 82), str(p.elims), 25, UI.GOLD, UI.bold); UI.text(c, Vector2(m.x + 44, y + 81), "elims", 19, UI.DIM)
 	if hot and p.alive() and p.state != Fighter.RIDE: var al := 0.75 + 0.25 * sin(clock * 6.0); UI.text(c, Vector2(vs.x * 0.5, 60), "Leave this ground" if b.warned else "This ground falls next", 26, Color(UI.CORAL if b.warned else UI.GOLD, al), UI.bold, 1)
-	elif p.alive() and G.world.region_name(pos) != "": UI.text(c, Vector2(vs.x * 0.5, 52), G.world.region_name(pos), 21, UI.DIM, null, 1)
+	elif p.alive() and G.world.region_name(pos) != "": UI.text(c, Vector2(vs.x * 0.5, 52), G.world.region_name(pos), 22, UI.CREAM, UI.bold, 1)
 func _feed(_vs: Vector2) -> void:
 	var y := 60.0; for f in feed: var a := clampf((7.0 - (clock - f.t)), 0, 1); var w := UI.theme.default_font.get_string_size(f.s, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x; c.draw_style_box(UI.box(Color(UI.INK, 0.5 * a), 8, 0), Rect2(36, y - 23, w + 26, 32)); UI.text(c, Vector2(49, y), f.s, 20, Color(f.c, a), null, 0, false); y += 38
 func _map(vs: Vector2, p: Fighter) -> void:
