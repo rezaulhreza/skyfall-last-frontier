@@ -9,8 +9,8 @@ def vnoise(x,z,seed):
 def fbm(x,z,f,o=4,seed=0): return sum((vnoise(x*f*2**i+17.3*i,z*f*2**i-9.1*i,seed+i)-.5)*.5**i for i in range(o))
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 # ---- regions: name, centre, flat radius, blend radius, level (3 m storeys)
-REG=[('Sunspire City',0,62,58,30,2),('The Core',2,-28,21,18,3),('Observatory',112,-104,24,58,8),('Cloud Gardens',-98,-92,30,40,3),('Copper Canyon',122,44,34,26,2),('Driftwood Bay',-116,66,20,30,1),('Rustwater Farms',10,-148,30,26,2)]
-ROADS=[[(0,20),(2,-10)],[(2,-48),(6,-90),(10,-125)],[(24,-32),(64,-56),(92,-88)],[(-20,-34),(-58,-62),(-88,-84)],[(56,58),(84,52),(108,46)],[(-56,64),(-82,66),(-100,66)],[(112,16),(124,-24),(116,-76)],[(-112,42),(-122,0),(-106,-62)],[(0,118),(-6,150)],[(30,-150),(70,-130),(98,-112)],[(-20,-146),(-60,-124),(-84,-104)]]
+REG=[('Sunspire City',0,62,58,30,2),('The Core',2,-28,21,18,3),('Observatory',98,-86,24,56,8),('Cloud Gardens',-98,-92,30,40,3),('Copper Canyon',122,44,34,26,2),('Driftwood Bay',-116,66,20,30,1),('Rustwater Farms',10,-148,30,26,2)]
+ROADS=[[(0,20),(2,-10)],[(2,-48),(6,-90),(10,-125)],[(24,-32),(64,-56),(82,-74)],[(-20,-34),(-58,-62),(-88,-84)],[(56,58),(84,52),(108,46)],[(-56,64),(-82,66),(-100,66)],[(112,16),(124,-24),(110,-66)],[(-112,42),(-122,0),(-106,-62)],[(0,118),(-6,150)],[(30,-150),(70,-130),(94,-104)],[(-20,-146),(-60,-124),(-84,-104)]]
 def seg(x,z,pts):
     d=np.full(x.shape,1e9)
     for a,b in zip(pts[:-1],pts[1:]):
@@ -46,6 +46,7 @@ def island(x0,z0,N,maskf,heightf,seeds,depth,kind):
     gzm,gxm=np.gradient(m,S); g2=gxm**2+gzm**2+1e-9; sh=np.clip((m-.004)/g2,-40,40); X=gx-np.where(rim,np.clip(gxm*sh,-S*1.3,S*1.3),0); Z=gz-np.where(rim,np.clip(gzm*sh,-S*1.3,S*1.3),0)
     h,rd,red=heightf(X,Z); edge=ss(0,.10,m); h=h-(1-edge)*.9+0*h
     bot=-9-depth*np.clip(m,0,1)**.55*(.75+.9*fbm(X,Z,.03,4,80)+.25*np.abs(fbm(X,Z,.08,3,90))*3)-6*np.abs(fbm(X,Z,.13,2,95))
+    if kind=='islet': bot=h-2.2-depth*np.clip(m,0,1)**.8*(.95+.9*fbm(X,Z,.10,3,80))-3*np.abs(fbm(X,Z,.2,2,95)) # tapers to a hanging point
     # normals + slope
     dz,dx=np.gradient(h,S); nrm=np.stack([-dx,np.ones_like(h),-dz],-1); nrm/=np.linalg.norm(nrm,axis=-1,keepdims=True); slope=1-nrm[...,1]
     cav=np.clip(.5+(sum(np.roll(h,s,a) for s in(-2,2) for a in(0,1))/4-h)*-.35,0,1)
@@ -54,10 +55,10 @@ def island(x0,z0,N,maskf,heightf,seeds,depth,kind):
     sand=np.zeros_like(h); pave=np.zeros_like(h)
     if kind=='main':
         for (cx,cz,r),wl in((LAKE,WL_LAKE),(POND,WL_POND)): sand=np.maximum(sand,ss(1.6,.5,h-wl+n1)*ss(r*2.0,r*1.4,np.hypot(X-cx,Z-cz)))
-        d=np.maximum(np.abs(X),np.abs(Z-62)*1.18); pave=np.maximum(pave,ss(59,55,d+n1*5)); pave=np.maximum(pave,ss(17,13,np.hypot(X-2,Z+28)+n1*3)); pave=np.maximum(pave,ss(20,16,np.hypot(X-112,Z+104)+n1*3)); sand=np.maximum(sand,red*.85*(1-rock))
+        d=np.maximum(np.abs(X),np.abs(Z-62)*1.18); pave=np.maximum(pave,ss(59,55,d+n1*5)); pave=np.maximum(pave,ss(17,13,np.hypot(X-2,Z+28)+n1*3)); pave=np.maximum(pave,ss(20,16,np.hypot(X-98,Z+86)+n1*3)); sand=np.maximum(sand,red*.85*(1-rock))
     W=np.stack([soil,rock,sand,pave],-1); W[...,0]*=(1-pave); W[...,2]*=(1-pave)*(1-soil); W[...,1]*=(1-pave)
     wet=np.zeros_like(h) if kind!='main' else np.clip(ss(1.2,-.2,np.minimum(np.where(np.hypot(X-LAKE[0],Z-LAKE[1])<48,h-WL_LAKE,9),np.where(np.hypot(X-POND[0],Z-POND[1])<26,h-WL_POND,9))),0,1)
-    C8=(np.clip(W,0,1)*255).astype(np.uint8); U2=np.stack([red,cav],-1).astype(np.float32)
+    C8=(np.clip(W,0,1)*255).astype(np.uint8); edgev=((vs.max(0)!=vs.min(0))*1.).astype(np.float32); U2=np.stack([red,edgev],-1).astype(np.float32)
     base=len(shards)
     for k in range(len(seeds)):
         q=sid==k
@@ -94,7 +95,7 @@ def island(x0,z0,N,maskf,heightf,seeds,depth,kind):
         rec['near']=sorted(int(x) for x in nb); shards.append(rec)
     return dict(X=X,Z=Z,h=h,sid=np.where(sid>=0,sid+base,-1),W=W,nrm=nrm,red=red,rd=rd,m=m,x0=x0,z0=z0,N=N,wet=wet)
 # main seeds: region centres first, then blue-noise fill
-seeds=[(0,62),(2,-28),(112,-104),(-98,-92),(122,44),(-104,60),(10,-148),(-36,40),(36,40),(-36,88),(36,88)]
+seeds=[(0,62),(2,-28),(98,-86),(-98,-92),(122,44),(-104,60),(10,-148),(-36,40),(36,40),(-36,88),(36,88)]
 t=0
 while t<6000:
     p=rng.uniform(-190,190,2); t+=1
@@ -123,6 +124,11 @@ for gx,gz in lots:
     if w==2 and d==2: roof=rng.choice(['tile8','dome8','flat'])
     elif rng.random()<.35: roof='tower'
     b(i,j,w,d,f,2,str(roof))
+for _ in range(900):
+    if len(bld)>=34: break
+    w,d=[(2,2),(2,3),(3,2),(2,2)][rng.integers(4)]; i=int(rng.integers(-14,15-w)); j=int(rng.integers(4,27-d))
+    if any((a,e) in occ for a in range(i-1,i+w+1) for e in range(j-1,j+d+1)) or (abs(i+w/2)<6 and 11<j+d/2<20): continue
+    b(i,j,w,d,int(rng.choice([1,2,2,3])),2,str(rng.choice(['tile8','dome8','tower','flat'])) if (w,d)==(2,2) else str(rng.choice(['flat','tower'])))
 for i,j,w,d,f,rf in((26,6,3,2,1,'flat'),(34,8,2,2,2,'tile8'),(27,14,2,3,1,'flat'),(34,14,2,2,1,'tile8')): b(i,j,w,d,f,2,rf,[.90,.70,.52],[.80,.40,.24],'mine')
 for i,j,w,d,f,rf in((-26,10,2,2,1,'tile8'),(-24,17,3,2,1,'flat'),(-27,23,2,2,2,'tile8') ): b(i,j,w,d,f,1,rf,[.80,.62,.44],[.12,.48,.52],'wood')
 for i,j,w,d,f,rf in((-2,-41,4,2,1,'flat'),(6,-39,2,2,2,'tile8'),(-7,-36,2,2,1,'tile8')): b(i,j,w,d,f,2,rf,[.92,.50,.38],[.52,.30,.22],'barn')
@@ -134,13 +140,13 @@ def clear(x,z,pad=1.5):
     for q in bld:
         if 4*q['i']+.5-pad<x<4*(q['i']+q['w'])+.5+pad and 4*q['j']+.5-pad<z<4*(q['j']+q['d'])+.5+pad: return False
     return not any(math.hypot(x-lx,z-lz)<r+pad for lx,lz,r in keep)
-keep=[(2,-28,11),(112,-104,11),(0,62,5),(-90,92,4)]; items=[]
+keep=[(2,-28,11),(98,-86,11),(0,62,5),(-90,92,4)]; items=[]
 def put_item(t,x,z,rot=None,s=1.,dy=0.,**k):
     a=at(x,z)
     if a is None: return False
     items.append(dict(t=t,p=[round(x,2),round(float(a[0]+dy),3),round(z,2)],r=round(float(rng.uniform(0,6.283) if rot is None else rot),3),s=round(float(s),3),sh=a[1],**k)); return True
 # landmarks
-put_item('core',2,-28,0); put_item('observatory',112,-104,0); put_item('fountain',0.5,62.5,0); put_item('lighthouse',-90,92,0); put_item('crane',140,30,.6); put_item('tank',100,66); put_item('turbine',-22,-160,.4); put_item('turbine',40,-160,.2); put_item('turbine',58,-140,.5); put_item('gate',0,14,0); put_item('gate',-60,64,math.pi/2)
+put_item('core',2,-28,0); put_item('observatory',98,-86,0); put_item('fountain',0.5,62.5,0); put_item('lighthouse',-90,92,0); put_item('crane',140,30,.6); put_item('tank',100,66); put_item('turbine',-22,-160,.4); put_item('turbine',40,-160,.2); put_item('turbine',58,-140,.5); put_item('gate',0,14,0); put_item('gate',-60,64,math.pi/2)
 put_item('rock_arch',112,20,.4,1.3); 
 for cx,cz,r,y,n in ISL: put_item('crystal',cx,cz,s=1.6); put_item('pine_b',cx+r*.4,cz-r*.3); put_item('chest',cx-2.5,cz+2,rare=1); put_item('rock_b',cx-r*.5,cz-r*.2,s=.8)
 def scatter(t,n,cond,s=(.85,1.25),gap=3.,dy=-.05,tries=60):
@@ -153,7 +159,7 @@ def scatter(t,n,cond,s=(.85,1.25),gap=3.,dy=-.05,tries=60):
         if not cond(f) or any(math.hypot(x-q['p'][0],z-q['p'][2])<gap for q in items[-240:]): continue
         put_item(t,x,z,s=rng.uniform(*s),dy=dy); k+=1
 D=lambda f,cx,cz:math.hypot(f['x']-cx,f['z']-cz); gr=lambda f:f['W'].sum()<.35 and f['wet']<.05 and f['up']>.86
-scatter('blossom',34,lambda f:gr(f) and D(f,-98,-92)<56,(.9,1.5),5); scatter('gold_tree',26,lambda f:gr(f) and (D(f,10,-148)<60 or D(f,60,-70)<34),(.9,1.4),6); scatter('cypress',40,lambda f:gr(f) and (D(f,0,62)<92 or D(f,112,-104)<60),(.85,1.4),4)
+scatter('blossom',34,lambda f:gr(f) and D(f,-98,-92)<56,(.9,1.5),5); scatter('gold_tree',26,lambda f:gr(f) and (D(f,10,-148)<60 or D(f,60,-70)<34),(.9,1.4),6); scatter('cypress',40,lambda f:gr(f) and (D(f,0,62)<92 or D(f,98,-86)<60),(.85,1.4),4)
 scatter('pine_a',36,lambda f:gr(f) and f['red']<.1 and f['m']>.05,(.9,1.5),6); scatter('pine_b',26,lambda f:gr(f) and f['red']<.1,(.9,1.5),6); scatter('olive',44,lambda f:gr(f) and f['red']<.2,(.8,1.4),5)
 scatter('spire_a',7,lambda f:f['red']>.6 and f['up']>.8 and D(f,122,44)>24,(.8,1.3),14); scatter('spire_b',8,lambda f:f['red']>.4 and f['up']>.75 and D(f,122,44)>22,(.7,1.3),12); scatter('rock_red',26,lambda f:f['red']>.3,(.5,1.3),6,-.3)
 scatter('rock_b',30,lambda f:f['red']<.1 and f['W'][3]<.1 and f['rd']>5,(.6,1.4),7,-.3); scatter('rock_a',50,lambda f:f['red']<.2 and f['W'][3]<.1 and f['rd']>4,(.6,1.5),4,-.2); scatter('crystal',30,lambda f:f['W'][3]<.2 and f['rd']>6 and f['wet']<.1 and f['m']>.04,(.8,1.4),16)
@@ -169,13 +175,13 @@ for x,z,r in((-16,62,math.pi/2),(16.5,60,-math.pi/2),(-15,50,.8),(1,46,math.pi))
 for x in(-34.5,-11,12.5,37): 
     for z in(26,50,74,98): put_item('lamp',x,z,rng.choice([0,math.pi/2,math.pi]))
 for x,z in((22,24),(-44,52),(46,76),(112,56),(130,24),(8,-120),(-70,60),(70,-60),(-60,-64)): put_item('buggy',x,z)
-for x,z in((30,14),(-48,20),(64,96),(100,10),(140,64),(-70,-30),(40,-84),(-20,-96),(-140,-60),(-104,20),(66,-20),(-40,-150),(150,-60),(-10,130),(88,-70),(18,-2)): put_item('jump_pad',x,z)
+for x,z in((30,14),(-48,20),(64,96),(100,10),(140,64),(-70,-30),(40,-84),(-20,-96),(-140,-60),(-104,20),(66,-20),(-40,-150),(150,-60),(-10,130),(72,-66),(18,-2)): put_item('jump_pad',x,z)
 for i in range(7): put_item('crate',2+15*math.cos(i*.9+.3),-28+15*math.sin(i*.9+.3))
 for x,z in((-124,58),(-120,62),(-112,88)): put_item('boat',x,z,dy=.1)
 # chests: indoors + field
 for q in bld:
     if rng.random()<.8: k=int(rng.integers(q['floors'])); items.append(dict(t='chest',p=[4*q['i']+.5+4*q['w']-1.2,q['ground']+3*k,4*q['j']+.5+1.3+rng.uniform(0,1.5)],r=-math.pi/2,s=1.,sh=q['shard'],inb=1))
-for x,z in((112,-104),(-98,-92),(140,40),(-132,60),(66,30),(-60,14),(60,-110),(-40,-70),(-150,-20),(150,-20),(20,140),(-40,124),(94,96),(-86,120)): put_item('chest',x+1.5,z+3.5)
+for x,z in((98,-86),(-98,-92),(140,40),(-132,60),(66,30),(-60,14),(60,-110),(-40,-70),(-150,-20),(150,-20),(20,140),(-40,124),(94,96),(-86,120)): put_item('chest',x+1.5,z+3.5)
 # floor loot points
 loot=[]
 for q in bld:
@@ -189,7 +195,7 @@ for _ in range(900):
 # grass tufts: x,y,z, packed scale/tint
 gs=[]
 for g in G:
-    n=int(125000*(g['N']/205)**2); fx=rng.uniform(0,g['N']-2,n); fz=rng.uniform(0,g['N']-2,n); i=fx.astype(int); j=fz.astype(int); u=fx-i;v=fz-j; bl=lambda A:(A[j,i]*(1-u)+A[j,i+1]*u)*(1-v)+(A[j+1,i]*(1-u)+A[j+1,i+1]*u)*v
+    n=int(230000*(g['N']/205)**2); fx=rng.uniform(0,g['N']-2,n); fz=rng.uniform(0,g['N']-2,n); i=fx.astype(int); j=fz.astype(int); u=fx-i;v=fz-j; bl=lambda A:(A[j,i]*(1-u)+A[j,i+1]*u)*(1-v)+(A[j+1,i]*(1-u)+A[j+1,i+1]*u)*v
     w=g['W']; ws=bl(w[...,0])*.9+bl(w[...,1])*1.3+bl(w[...,2])+bl(w[...,3])*2; x=g['x0']+fx*S; z=g['z0']+fz*S; ok=(g['sid'][j,i]>=0)&(ws+rng.uniform(-.15,.45,n)<.42)&(bl(g['wet'])<.2)
     for q in bld: ok&=~((x>4*q['i']+.1)&(x<4*(q['i']+q['w'])+.9)&(z>4*q['j']+.1)&(z<4*(q['j']+q['d'])+.9))
     d=.5+fbm(x,z,.06,3,44); ok&=rng.uniform(0,1,n)<np.clip(d*1.25,.25,1)
@@ -198,7 +204,7 @@ gs=np.concatenate(gs).astype(np.float32); gs=gs[np.argsort(gs[:,5],kind='stable'
 W8=(np.clip(M['W'],0,1)*255).astype(np.uint8)
 hd=dict(spacing=S,shards=[s for s in shards if s],regions=[dict(name=r[0],x=r[1],z=r[2],r=r[3]) for r in REG],buildings=bld,items=items,loot=loot,grass=put(gs),height=put(M['h'].astype(np.float32)),sid=put(M['sid'].astype(np.int16)),x0=M['x0'],z0=M['z0'],n=M['N'],lake=[*LAKE,WL_LAKE],pond=[*POND,WL_POND],islets=[list(q[:4]) for q in ISL])
 os.makedirs(R+'/data',exist_ok=True); open(R+'/data/world.bin','wb').write(bytes(blob)); json.dump(hd,open(R+'/data/world.json','w'))
-print('shards',len(hd['shards']),'main',nmain,'buildings',len(bld),'items',len(items),'loot',len(loot),'grass',len(gs),'bin MB',round(len(blob)/1e6,1),'h',M['h'][M['sid']!=M['sid'].min()].min().round(1),M['h'].max().round(1))
+print('shards',len(hd['shards']),'main',nmain,'buildings',len(bld),'items',len(items),'loot',len(loot),'grass',len(gs),'bin MB',round(len(blob)/1e6,1),'h',M['h'][:-1,:-1][M['sid']>=0].min().round(1),M['h'].max().round(1))
 # map image (also used in game)
 sid=M['sid']; H=M['h'][:-1,:-1]; w=M['W'][:-1,:-1]; col=np.zeros((204,204,3)); base=np.array([.36,.56,.30]); 
 for k,c in enumerate(([.80,.66,.46],[.56,.53,.56],[.93,.76,.55],[.90,.82,.70])): col+=w[...,k:k+1]*np.array(c)

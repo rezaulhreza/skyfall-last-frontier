@@ -13,3 +13,7 @@ func _ready() -> void:
 		var v = load("res://scripts/tools/char_view.gd").new()
 		v.args = args
 		add_child(v)
+	elif args.has("fly"):
+		var v = load("res://scripts/tools/fly.gd").new()
+		v.args = args
+		add_child(v)
