@@ -51,11 +51,11 @@ def island(x0,z0,N,maskf,heightf,seeds,depth,kind):
     dz,dx=np.gradient(h,S); nrm=np.stack([-dx,np.ones_like(h),-dz],-1); nrm/=np.linalg.norm(nrm,axis=-1,keepdims=True); slope=1-nrm[...,1]
     cav=np.clip(.5+(sum(np.roll(h,s,a) for s in(-2,2) for a in(0,1))/4-h)*-.35,0,1)
     n1=fbm(X,Z,.09,3,33)
-    rock=np.clip(ss(.13,.26,slope+n1*.10)+ss(.05,.0,m+n1*.05)*.8,0,1); soil=np.clip(ss(3.4,1.6,rd+n1*3.5),0,1)*(1-rock)
+    rock=np.clip(ss(.13,.26,slope+n1*.10)+ss(.05,.0,m+n1*.05)*.8,0,1); soil=np.clip(ss(4.6,.4,rd+n1*3.0),0,1)*(1-rock)
     sand=np.zeros_like(h); pave=np.zeros_like(h)
     if kind=='main':
         for (cx,cz,r),wl in((LAKE,WL_LAKE),(POND,WL_POND)): sand=np.maximum(sand,ss(1.6,.5,h-wl+n1)*ss(r*2.0,r*1.4,np.hypot(X-cx,Z-cz)))
-        d=np.maximum(np.abs(X),np.abs(Z-62)*1.18); pave=np.maximum(pave,ss(59,55,d+n1*5)); pave=np.maximum(pave,ss(17,13,np.hypot(X-2,Z+28)+n1*3)); pave=np.maximum(pave,ss(20,16,np.hypot(X-98,Z+86)+n1*3)); sand=np.maximum(sand,red*.85*(1-rock))
+        d=np.maximum(np.abs(X),np.abs(Z-62)*1.18); pave=np.maximum(pave,ss(60,54,d+n1*4)); pave=np.maximum(pave,ss(18,12.5,np.hypot(X-2,Z+28)+n1*3)); pave=np.maximum(pave,ss(21,15.5,np.hypot(X-98,Z+86)+n1*3)); sand=np.maximum(sand,red*.85*(1-rock))
     W=np.stack([soil,rock,sand,pave],-1); W[...,0]*=(1-pave); W[...,2]*=(1-pave)*(1-soil); W[...,1]*=(1-pave)
     wet=np.zeros_like(h) if kind!='main' else np.clip(ss(1.2,-.2,np.minimum(np.where(np.hypot(X-LAKE[0],Z-LAKE[1])<48,h-WL_LAKE,9),np.where(np.hypot(X-POND[0],Z-POND[1])<26,h-WL_POND,9))),0,1)
     C8=(np.clip(W,0,1)*255).astype(np.uint8); edgev=((vs.max(0)!=vs.min(0))*1.).astype(np.float32); U2=np.stack([red,edgev],-1).astype(np.float32)

@@ -195,7 +195,12 @@ func _wall(b: Dictionary, r: RandomNumberGenerator, k: Vector4i, s: int, l: int,
 	var kind := "wall_door" if door and l == 0 else "wall_window" if r.randf() < 0.62 else "wall_plain"
 	if l == 0 and b.kind in ["barn", "mine", "temple"] and r.randf() < 0.3: kind = "wall_arch"
 	var p := _set_wall(kind, k, s, tint, trim); if not p: return
-	var deco := func(id: String, pos: Vector3, t2 := Color.WHITE): var m := Assets.inst(id, Color.WHITE, t2); m.position = pos; m.visibility_range_end = 170.0; p.add_child(m)
+	var deco := func(id: String, pos: Vector3, t2 := Color.WHITE) -> void:
+		var m := Assets.inst(id, Color.WHITE, t2); m.position = pos; m.visibility_range_end = 170.0; p.add_child(m)
+		if id != "ivy":
+			var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); cs.shape = bx; p.add_child(cs)
+			if id == "balcony": bx.size = Vector3(2.7, 0.22, 1.0); cs.position = pos + Vector3(0, 0.0, -0.6)
+			else: bx.size = Vector3(2.6, 0.08, 1.35); cs.position = pos + Vector3(0, 2.62, -0.72); cs.rotation.x = -0.42
 	if kind == "wall_door" and r.randf() < 0.75: deco.call("awning", Vector3.ZERO, trim)
 	elif kind == "wall_plain" and r.randf() < 0.55: deco.call("ivy", Vector3(r.randf_range(-0.6, 0.6), 0, -0.24))
 	elif kind == "wall_window" and l > 0 and r.randf() < 0.5: deco.call("balcony", Vector3(0, 0.1, 0))

@@ -25,6 +25,7 @@ void fragment() {
 	vec3 tw = pow(abs(on), vec3(4.0)); tw /= dot(tw, vec3(1.0));
 	vec3 dr = (texture(detail_tex, vec3(op.zy * 0.16, 2.0)).rgb * tw.x + texture(detail_tex, vec3(p * 0.16, 2.0)).rgb * tw.y + texture(detail_tex, vec3(op.xy * 0.16, 2.0)).rgb * tw.z) * 2.0;
 	vec3 da = texture(detail_tex, vec3(p * 0.28, 3.0)).rgb * 2.0; vec3 dp = texture(detail_tex, vec3(p * 0.22, 4.0)).rgb * 2.0;
+	float n3 = texture(noise_tex, p * 0.11).r - 0.5; float n4 = texture(noise_tex, p * 0.37).b - 0.5; w4 = smoothstep(vec4(0.0), vec4(1.0), clamp(w4 + (n3 * 0.9 + n4 * 0.35) * 4.0 * w4 * (1.0 - w4), 0.0, 1.0)); g = clamp(1.0 - dot(w4, vec4(1.0)), 0.0, 1.0);
 	// height-aware blend keeps material edges crisp and painterly
 	float hs = dot(ds, vec3(0.33)); float hr = dot(dr, vec3(0.33)); float hp = dot(dp, vec3(0.33)); float hg = dot(dg, vec3(0.33));
 	float wg = g * (0.6 + hg * 0.6); vec4 w = w4 * vec4(0.5 + hs * 0.6, 0.4 + hr * 0.8, 0.8 + n2.r * 0.3, 0.55 + hp * 0.6);

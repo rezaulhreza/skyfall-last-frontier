@@ -104,15 +104,17 @@ func _wants(it: Dictionary) -> float:
 		return (3.0 if have == 0 else 1.4 if have < 3 else 0.6) + it.grade * 0.35
 	return 0.9 if f.has_room(it) else 0.0
 func _find_loot() -> Node3D:
-	var best: Node3D = null; var bs := 0.25; var p := f.global_position; var need := 0 if _best_gun(20.0) >= 0 else 1
+	var best: Node3D = null; var bs := 0.25; var p := f.global_position; var need := 0 if _best_gun(20.0) >= 0 else 1; var kit := 0.0
+	for q in f.slots: if not q.is_empty(): kit += 0.22 + (0.07 * q.grade if Weapons.is_gun(q) else 0.0)
+	var greed := maxf(0.12, 1.15 - kit)
 	for c in Chest.all:
 		if c.opened or ignore.has(c): continue
 		var d := c.global_position.distance_to(p); if d > 75.0 or absf(c.global_position.y - p.y) > 5.0 or not _ok(c.global_position): continue
-		var s: float = (2.4 + need * 2.0) * tr.loot / (1.0 + d / 14.0); if s > bs: bs = s; best = c
+		var s: float = (2.4 * greed + need * 2.0) * tr.loot / (1.0 + d / 14.0); if s > bs: bs = s; best = c
 	for i in Pickup.all:
 		if ignore.has(i): continue
 		var d := i.global_position.distance_to(p); if d > 42.0 or absf(i.global_position.y - p.y) > 3.0 or not _ok(i.global_position): continue
-		var w := _wants(i.item) if i.kind == "item" else 0.5; var s: float = w * (1.0 + need) * tr.loot / (1.0 + d / 9.0); if s > bs: bs = s; best = i
+		var w := _wants(i.item) if i.kind == "item" else 0.5; var s: float = w * (greed + need) * tr.loot / (1.0 + d / 9.0); if s > bs: bs = s; best = i
 	return best
 func _ok(p: Vector3) -> bool: var s := G.world.shard_at(p.x, p.z); return s != null and s.state == Shard.STABLE
 func _decide() -> void:

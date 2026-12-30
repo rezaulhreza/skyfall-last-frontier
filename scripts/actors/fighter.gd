@@ -80,6 +80,7 @@ var pose := ""
 var prev_vel := Vector3.ZERO
 var lean := Vector2.ZERO
 var lift_lock := 0.0
+var tilt := 0.0
 var rig: FighterRig
 var shape: CapsuleShape3D
 var col: CollisionShape3D
@@ -451,11 +452,15 @@ func _animate(dt: float) -> void:
 		SLIDE: clip = "slide"; ty = face
 		MANTLE: clip = "climb"; rate = 1.6; var d := m_to - m_from; ty = atan2(-d.x, -d.z)
 		SWIM: clip = "swim_fwd" if sp > 0.8 else "swim_idle"; ty = face if sp > 0.8 else i_yaw
-		GLIDE: clip = "glide"; ty = face; var side := wrapf(i_yaw - body_yaw, -PI, PI); lean_t = Vector2(clampf(side * 1.2 + i_move.dot(flat_dir().cross(Vector3.UP)) * -0.4, -0.7, 0.7), 0.0)
+		GLIDE: clip = "freefall"; ty = face; var side := wrapf(i_yaw - body_yaw, -PI, PI); lean_t = Vector2(clampf(side * 1.2 + i_move.dot(flat_dir().cross(Vector3.UP)) * -0.4, -0.7, 0.7), 0.0)
 		SKYFALL: clip = "freefall"; ty = i_yaw
 		ZIP: clip = "rope"; ty = face
 		POSE: clip = pose; ty = i_yaw
-	body_yaw = lerp_angle(body_yaw, ty, 1.0 - exp(-(16.0 if state != GLIDE else 5.0) * dt)); rig.rotation.y = body_yaw; lean = lean.lerp(lean_t, 1.0 - exp(-8.0 * dt)); m.lean = lean; rig.play_lower(clip, rate)
+	body_yaw = lerp_angle(body_yaw, ty, 1.0 - exp(-(16.0 if state != GLIDE else 5.0) * dt)); rig.rotation.y = body_yaw
+	rig.wing_goal = 1.0 if state == GLIDE else 0.0
+	var prone := 1.08 + clampf(-i_pitch, -0.2, 0.7) * 0.35 if state == GLIDE else 0.35 + smoothstep(-0.3, -1.1, i_pitch) * 0.9 if state == SKYFALL else 0.0
+	tilt = lerpf(tilt, prone, 1.0 - exp(-7.0 * dt)); rig.rotation.x = -tilt; rig.position = Vector3(0, 0.95, 0) - rig.basis * Vector3(0, 0.95, 0) if tilt > 0.01 else Vector3.ZERO
+	lean = lean.lerp(lean_t, 1.0 - exp(-8.0 * dt)); m.lean = lean; rig.play_lower(clip, rate)
 	if state in [GROUND, AIR]:
 		if use_t > 0.0: up = "consume"
 		elif swing_t > 0.0: up = "chop"; urate = 1.5
@@ -463,7 +468,7 @@ func _animate(dt: float) -> void:
 		elif rig.upper == "interact" and rig.upper_goal > 0.0 and rig.upper_w < 0.98: up = "interact"
 	if up != "": rig.play_upper(up, urate)
 	rig.upper_goal = 1.0 if up != "" else 0.0
-	m.hold = cur().id if armed else m.hold; m.ik_w = move_toward(m.ik_w, 1.0 if armed and draw_t < 0.22 else 0.0, dt * 9.0); rig.weapon_mount.visible = armed; m.aim_w = move_toward(m.aim_w, 1.0 if aiming else 0.0, dt * 8.5); m.sprint_w = move_toward(m.sprint_w, 1.0 if armed and i_sprint and sp > 6.0 and not aiming else 0.0, dt * 6.0)
+	m.hold = cur().id if armed else m.hold; m.ik_w = move_toward(m.ik_w, 1.0 if armed and draw_t < 0.22 else 0.0, dt * 9.0); rig.weapon_mount.visible = armed; rig.hand_item.visible = state in [GROUND, AIR, SLIDE]; m.aim_w = move_toward(m.aim_w, 1.0 if aiming else 0.0, dt * 8.5); m.sprint_w = move_toward(m.sprint_w, 1.0 if armed and i_sprint and sp > 6.0 and not aiming else 0.0, dt * 6.0)
 	m.pitch = i_pitch if armed or state == GROUND else 0.0; m.twist = clampf(wrapf(i_yaw - body_yaw, -PI, PI), -1.35, 1.35) if armed and (aiming or not i_sprint) else lerpf(m.twist, 0.0, 0.2); m.recoil = recoil
 	m.left_free = 0.0
 	if reload_t > 0.0 and gun(): var k: float = 1.0 - reload_t / def().reload; m.left_free = smoothstep(0.05, 0.3, k) * (1.0 - smoothstep(0.62, 0.9, k))

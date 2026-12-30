@@ -18,12 +18,12 @@ func _ready() -> void:
 	G.fx = self
 	if tex.is_empty(): _make_tex()
 	_pool("dust", 14, 14, 1.5, tex.smoke, false, 1.6, 2.2, -0.6, Color(1, 1, 1, 0.55)); _pool("smoke", 6, 26, 2.4, tex.smoke, false, 3.2, 3.0, -1.2, Color(0.30, 0.27, 0.32, 0.8))
-	_pool("fire", 6, 22, 0.55, tex.smoke, true, 2.4, 7.5, 0.0, Color(1.0, 0.52, 0.16)); _pool("spark", 16, 12, 0.45, tex.spark, true, 0.16, 7.0, 12.0, Color(1.0, 0.78, 0.4)); _pool("chip", 16, 9, 0.7, tex.chip, false, 0.13, 4.5, 14.0, Color(1, 1, 1))
+	_pool("fire", 6, 30, 0.62, tex.smoke, false, 2.2, 8.5, -1.0, Color(4.2, 2.0, 0.55)); _pool("spark", 16, 12, 0.45, tex.spark, true, 0.16, 7.0, 12.0, Color(1.0, 0.78, 0.4)); _pool("chip", 16, 9, 0.7, tex.chip, false, 0.13, 4.5, 14.0, Color(1, 1, 1))
 	_pool("flash", 12, 3, 0.07, tex.star, true, 0.55, 0.4, 0.0, Color(1.0, 0.80, 0.45)); _pool("grav", 10, 26, 1.0, tex.spark, true, 0.26, 3.2, -5.0, Color(0.45, 1.0, 0.92)); _pool("elim", 4, 60, 1.6, tex.spark, true, 0.30, 5.0, -4.5, Color(0.55, 0.95, 1.0)); _pool("heal", 6, 16, 1.0, tex.spark, true, 0.2, 1.4, -2.5, Color(0.5, 1.0, 0.55))
 	_pool("trail", 40, 5, 1.3, tex.smoke, false, 0.75, 0.7, -0.5, Color(0.92, 0.88, 0.88, 0.7))
 	for i in CHUNKS:
 		var b := RigidBody3D.new(); b.collision_layer = 0; b.collision_mask = G.L_TERRAIN | G.L_STRUCT; b.freeze = true; b.visible = false; b.mass = 4.0; var m := MeshInstance3D.new(); m.name = "m"; b.add_child(m)
-		var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(0.5, 0.4, 0.16); c.shape = s; b.add_child(c); add_child(b); chunks.append(b); chunk_t.append(0.0)
+		var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(0.34, 0.28, 0.14); c.shape = s; b.add_child(c); add_child(b); chunks.append(b); chunk_t.append(0.0)
 	var tm := StandardMaterial3D.new(); tm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; tm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; tm.albedo_color = Color(1.0, 0.82, 0.5, 0.9); tm.emission_enabled = true; tm.emission = Color(1, 0.7, 0.35); tm.emission_energy_multiplier = 3.0; tm.disable_receive_shadows = true
 	for i in 40: var t := MeshInstance3D.new(); var cm := BoxMesh.new(); cm.size = Vector3(0.022, 0.022, 1.0); t.mesh = cm; t.material_override = tm; t.visible = false; t.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(t); tracers.append({n = t, t = 0.0})
 	for i in 4: var l := OmniLight3D.new(); l.light_energy = 0.0; l.omni_range = 12.0; l.visible = false; add_child(l); lights.append(l)
@@ -39,13 +39,13 @@ func _make_tex() -> void:
 	tex.star = mk.call(func(p: Vector2): var r := p.length(); var a := atan2(p.y, p.x); var k := 0.35 + 0.65 * pow(absf(cos(a * 2.5)), 6.0); return Color(1, 1, 1, clampf((1.0 - r / k) * 2.0, 0, 1)))
 	tex.chip = mk.call(func(p: Vector2): var s := 1.0 if absf(p.x) * 1.1 + absf(p.y + p.x * 0.3) < 0.8 else 0.0; var v := 0.75 + 0.25 * signf(p.x - p.y); return Color(v, v, v, s))
 func _pool(id: String, n: int, amount: int, life: float, t: Texture2D, add: bool, size: float, speed: float, grav: float, col: Color) -> void:
-	var mat := StandardMaterial3D.new(); mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if add else BaseMaterial3D.SHADING_MODE_PER_VERTEX; mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if add else BaseMaterial3D.BLEND_MODE_MIX; mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; mat.billboard_keep_scale = true; mat.vertex_color_use_as_albedo = true; mat.albedo_texture = t; mat.disable_receive_shadows = true
+	var mat := StandardMaterial3D.new(); mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED if add or id == "fire" else BaseMaterial3D.SHADING_MODE_PER_VERTEX; mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if add else BaseMaterial3D.BLEND_MODE_MIX; mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; mat.billboard_keep_scale = true; mat.vertex_color_use_as_albedo = true; mat.albedo_texture = t; mat.disable_receive_shadows = true
 	if not add and id != "chip": mat.proximity_fade_enabled = true; mat.proximity_fade_distance = 0.6
 	if add: mat.albedo_color = Color(2.2, 2.2, 2.2)
 	pools[id] = []; next[id] = 0
 	for i in n:
 		var p := GPUParticles3D.new(); var pm := ParticleProcessMaterial.new(); pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE; pm.emission_sphere_radius = 0.15 if size < 1.0 else 0.5; pm.direction = Vector3.UP; pm.spread = 75.0; pm.initial_velocity_min = speed * 0.35; pm.initial_velocity_max = speed; pm.gravity = Vector3(0, -grav, 0); pm.damping_min = 1.0; pm.damping_max = 3.0; pm.angle_min = -180; pm.angle_max = 180; pm.angular_velocity_min = -60; pm.angular_velocity_max = 60; pm.scale_min = 0.5; pm.scale_max = 1.2; pm.color = col
-		var g := Gradient.new(); g.set_color(0, Color(1, 1, 1, 1)); g.set_color(1, Color(1, 1, 1, 0)); g.add_point(0.12, Color(1, 1, 1, 1)); if id == "fire": g.set_color(2, Color(0.9, 0.12, 0.05, 0)); g.add_point(0.5, Color(1.0, 0.55, 0.3, 0.7))
+		var g := Gradient.new(); g.set_color(0, Color(1, 1, 1, 1)); g.set_color(1, Color(1, 1, 1, 0)); g.add_point(0.12, Color(1, 1, 1, 1)); if id == "fire": g.set_color(2, Color(0.12, 0.05, 0.05, 0)); g.add_point(0.45, Color(0.9, 0.42, 0.2, 0.95)); g.add_point(0.75, Color(0.22, 0.10, 0.10, 0.6))
 		var gt := GradientTexture1D.new(); gt.gradient = g; pm.color_ramp = gt; var sc := Curve.new(); sc.add_point(Vector2(0, 0.45 if size > 1.0 else 1.0)); sc.add_point(Vector2(1, 1.3 if size > 1.0 else 0.2)); var ct := CurveTexture.new(); ct.curve = sc; pm.scale_curve = ct
 		p.process_material = pm; var q := QuadMesh.new(); q.size = Vector2.ONE * size; q.material = mat; p.draw_pass_1 = q; p.amount = amount; p.lifetime = life; p.one_shot = true; p.explosiveness = 0.95 if life < 2.0 else 0.8; p.emitting = false; p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; p.visibility_aabb = AABB(Vector3.ONE * -8, Vector3.ONE * 16); add_child(p); pools[id].append(p)
 func emit(id: String, pos: Vector3, normal := Vector3.UP, col = null, sc := 1.0) -> void:
@@ -64,7 +64,7 @@ func burst(pos: Vector3, mat: String, count: int, tint := Color.WHITE, dir := Ve
 	var cam := get_viewport().get_camera_3d(); if cam and cam.global_position.distance_squared_to(pos) > 10000.0: count = mini(count, 2)
 	var id: String = {"wood": "chunk_wood", "metal": "chunk_metal", "wall": "chunk_wall"}.get(mat, "rock_c")
 	for i in count:
-		var b := chunks[ci]; chunk_t[ci] = randf_range(3.0, 5.5); ci = (ci + 1) % CHUNKS; var m: MeshInstance3D = b.get_node("m"); m.mesh = Assets.mesh(id); m.scale = Vector3.ONE * randf_range(0.7, 1.5) * (0.45 if id == "rock_c" else 1.0); m.set_instance_shader_parameter("tint_a", tint)
+		var b := chunks[ci]; chunk_t[ci] = randf_range(3.0, 5.5); ci = (ci + 1) % CHUNKS; var m: MeshInstance3D = b.get_node("m"); m.mesh = Assets.mesh(id); m.scale = Vector3.ONE * randf_range(0.28, 0.62) * (0.7 if id == "rock_c" else 1.0); m.set_instance_shader_parameter("tint_a", tint)
 		b.visible = true; b.freeze = false; b.global_transform = Transform3D(Basis.from_euler(Vector3(randf(), randf(), randf()) * TAU), pos + Vector3(randf_range(-1.3, 1.3), randf_range(-0.9, 1.1), randf_range(-1.3, 1.3))); b.reset_physics_interpolation(); b.linear_velocity = dir * 4.0 + Vector3(randf_range(-3, 3), randf_range(1, 5), randf_range(-3, 3)); b.angular_velocity = Vector3(randf_range(-7, 7), randf_range(-7, 7), randf_range(-7, 7))
 func tracer(a: Vector3, b: Vector3) -> void:
 	var t: Dictionary = tracers[ti]; ti = (ti + 1) % tracers.size(); t.t = 0.07; t.a = a; t.b = b; t.n.visible = true; _tr(t, 0.0)

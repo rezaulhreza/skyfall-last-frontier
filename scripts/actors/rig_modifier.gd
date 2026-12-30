@@ -60,7 +60,7 @@ func _weapon(s: Skeleton3D) -> void:
 	# weapon space looks down -z, so flip into model space
 	var w := Transform3D(b * Basis(Vector3.UP, PI), pos)
 	var hg := Vector3(0, -0.035, 0.0)
-	_arm(s, "_r", w, w * hg, w.basis * Vector3(0.05, -0.42, -0.9), w.basis * Vector3(-1, 0.05, 0), Vector3(-0.75, -0.8, -0.25), 0.075, 0.022)
+	_arm(s, "_r", w, w * hg, w.basis * Vector3(0.05, -0.42, -0.9), w.basis * Vector3(-1, 0.05, 0), Vector3(-0.38, -1.0, -0.12), 0.075, 0.022)
 	var lp: Vector3 = h.left; var lt := w * lp
 	var lf := w.basis * Vector3(0.10, 0.30, -0.95); var lpalm := w.basis * Vector3(1, 0.0, 0.0)
 	if not h.vertical: lf = w.basis * Vector3(0.55, 0.25, -0.80); lpalm = w.basis * Vector3(0.30, 0.95, 0.0)

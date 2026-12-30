@@ -22,6 +22,11 @@ for name,(sex,parts,hair) in C.items():
             ok={g.index for g in o.vertex_groups if g.name in('Head','neck_01')}
             low={v.index for v in o.data.vertices if sum(g.weight for g in v.groups if g.group in ok)<.42}
             import bmesh; b=bmesh.new(); b.from_mesh(o.data); b.verts.ensure_lookup_table(); bmesh.ops.delete(b,geom=[b.verts[i] for i in low],context='VERTS'); b.to_mesh(o.data)
+            # tuck the base of the neck under the collar so skin never breaks through it
+            mw=o.matrix_world; inv=mw.inverted(); P=[mw@v.co for v in o.data.vertices]; z0=min(q.z for q in P); ring=[q for q in P if q.z<z0+.05]; cx=sum(q.x for q in ring)/len(ring); cy=sum(q.y for q in ring)/len(ring)
+            for v,q in zip(o.data.vertices,P):
+                t=min(max((z0+.085-q.z)/.055,0),1)
+                if t>0: q.x+=(cx-q.x)*.30*t; q.y+=(cy-q.y)*.30*t; v.co=inv@q
         keep.append(o)
     for f in parts+hair.split('+'):
         ms,a=imp(f)

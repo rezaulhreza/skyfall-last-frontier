@@ -21,3 +21,11 @@ func _ready() -> void:
 		var v = load("res://scripts/tools/sim.gd").new()
 		v.args = args
 		add_child(v)
+	elif args.has("tour"):
+		var v = load("res://scripts/tools/tour.gd").new()
+		v.args = args
+		add_child(v)
+	else:
+		var g := Game.new()
+		g.opts = args
+		add_child(g)
