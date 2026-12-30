@@ -106,7 +106,7 @@ func _wants(it: Dictionary) -> float:
 func _find_loot() -> Node3D:
 	var best: Node3D = null; var bs := 0.25; var p := f.global_position; var need := 0 if _best_gun(20.0) >= 0 else 1; var kit := 0.0
 	for q in f.slots: if not q.is_empty(): kit += 0.22 + (0.07 * q.grade if Weapons.is_gun(q) else 0.0)
-	var greed := maxf(0.12, 1.15 - kit)
+	var greed := maxf(0.08, 1.15 - kit) * clampf(1.25 - clock / 160.0, 0.35, 1.0)
 	for c in Chest.all:
 		if c.opened or ignore.has(c): continue
 		var d := c.global_position.distance_to(p); if d > 75.0 or absf(c.global_position.y - p.y) > 5.0 or not _ok(c.global_position): continue
