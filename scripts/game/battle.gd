@@ -134,7 +134,8 @@ func _events(dt: float) -> void:
 		if m.n.global_position.y <= m.y: fx.explode(m.n.global_position, 7.0, 60.0, null); fx.burst(m.n.global_position, "stone", 9); if is_instance_valid(m.ring): m.ring.queue_free()
 		if m.n.global_position.y <= m.y or m.n.global_position.y < -100.0: m.n.queue_free(); meteors.remove_at(i)
 	for i in range(pods.size() - 1, -1, -1):
-		var c: Chest = pods[i]; if not is_instance_valid(c): pods.remove_at(i); continue
+		if not is_instance_valid(pods[i]): pods.remove_at(i); continue
+		var c: Chest = pods[i]
 		var g := world.ground(c.global_position.x, c.global_position.z); if c.global_position.y > g + 0.05 and not c.has_meta("down"): c.global_position.y = maxf(g, c.global_position.y - 13.0 * dt)
 		elif not c.has_meta("down"): c.set_meta("down", 1); fx.dust(c.global_position, 3.0); Sfx.play3d("explosion", c.global_position, -4.0, 1.4); if g > -900.0: c.reparent(world.shard_at(c.global_position.x, c.global_position.z))
 func trigger(e: String) -> void:
@@ -153,14 +154,15 @@ func _meteor() -> void:
 func _eliminated(f: Fighter, by: Fighter, how: String) -> void:
 	alive -= 1; var who := f.display; feed.emit(("%s eliminated %s" % [by.display, who]) if by and by != f else ("%s fell from Skyfall" % who if how == "fell" else "%s was eliminated" % who), Color(1.0, 0.82, 0.4) if by == player else Color(1.0, 0.5, 0.45) if f == player else Color.WHITE)
 	phase_changed.emit(); if phase == OVER: return
-	if by == player and f != player: Sfx.ui("elim_ui", 0.0); Settings.rumble(0.5, 0.8, 0.25); Settings.stats.elims += 1
+	if by == player and f != player: Sfx.ui("elim_ui", 0.0); Settings.rumble(0.5, 0.8, 0.25); Settings.stats.elims += int(not auto)
 	if f == player: place = alive + 1; phase = OVER; ctl.enabled = false; Engine.time_scale = 0.35 if not auto else Engine.time_scale; _end(false, by)
 	elif alive == 1 and player.alive(): place = 1; phase = OVER; _end(true, null)
 func _end(win: bool, by: Fighter) -> void:
-	Settings.stats.matches += 1; Settings.stats.wins += int(win); Settings.stats.xp += 60 + (8 - place) * 25 + player.elims * 40 + (200 if win else 0); Settings.save()
+	if not auto: # simulated matches do not count
+		Settings.stats.matches += 1; Settings.stats.wins += int(win); Settings.stats.xp += 60 + (8 - place) * 25 + player.elims * 40 + (200 if win else 0); Settings.save()
 	if win:
-		Engine.time_scale = 0.3 if not auto else Engine.time_scale; Sfx.ui("victory", 2.0); await get_tree().create_timer(1.1, true, false, true).timeout; Engine.time_scale = 1.0; Sfx.ui("vo_victory", 0.0, 1.0, "Voice"); ctl.enabled = false; player.building = false; player.tool_on = false; player.set("i_move", Vector3.ZERO)
+		Engine.time_scale = 0.3 if not auto else Engine.time_scale; Sfx.ui("victory", 2.0); await get_tree().create_timer(1.1, true, false, true).timeout; Engine.time_scale = 1.0 if not auto else Engine.time_scale; Sfx.ui("vo_victory", 0.0, 1.0, "Voice"); ctl.enabled = false; player.building = false; player.tool_on = false; player.set("i_move", Vector3.ZERO)
 		if player.is_on_floor(): player.pose = "victory"; player.rig.set_weapon(""); player.state = Fighter.POSE; for s in world.shards.values(): s.set_physics_process(false)
 	else:
-		Sfx.ui("defeat", 0.0); await get_tree().create_timer(1.6, true, false, true).timeout; Engine.time_scale = 1.0; Sfx.ui("vo_defeat", 0.0, 1.0, "Voice"); if is_instance_valid(by) and by.alive() and by != player: ctl.spectate = by
+		Sfx.ui("defeat", 0.0); await get_tree().create_timer(1.6, true, false, true).timeout; Engine.time_scale = 1.0 if not auto else Engine.time_scale; Sfx.ui("vo_defeat", 0.0, 1.0, "Voice"); if is_instance_valid(by) and by.alive() and by != player: ctl.spectate = by
 	finished.emit(win, place)
