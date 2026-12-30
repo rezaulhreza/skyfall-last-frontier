@@ -18,7 +18,7 @@ func _ready() -> void:
 	G.fx = self
 	if tex.is_empty(): _make_tex()
 	_pool("dust", 14, 14, 1.5, tex.smoke, false, 1.6, 2.2, -0.6, Color(1, 1, 1, 0.55)); _pool("smoke", 6, 26, 2.4, tex.smoke, false, 3.2, 3.0, -1.2, Color(0.30, 0.27, 0.32, 0.8))
-	_pool("fire", 6, 30, 0.62, tex.smoke, false, 2.2, 8.5, -1.0, Color(4.2, 2.0, 0.55)); _pool("spark", 16, 12, 0.45, tex.spark, true, 0.16, 7.0, 12.0, Color(1.0, 0.78, 0.4)); _pool("chip", 16, 9, 0.7, tex.chip, false, 0.13, 4.5, 14.0, Color(1, 1, 1))
+	_pool("fire", 6, 30, 0.62, tex.smoke, false, 2.0, 6.8, -1.0, Color(2.5, 1.75, 0.22)); _pool("spark", 16, 12, 0.45, tex.spark, true, 0.16, 7.0, 12.0, Color(1.0, 0.78, 0.4)); _pool("chip", 16, 9, 0.7, tex.chip, false, 0.13, 4.5, 14.0, Color(1, 1, 1))
 	_pool("flash", 12, 3, 0.07, tex.star, true, 0.55, 0.4, 0.0, Color(1.0, 0.80, 0.45)); _pool("grav", 10, 26, 1.0, tex.spark, true, 0.26, 3.2, -5.0, Color(0.45, 1.0, 0.92)); _pool("elim", 4, 60, 1.6, tex.spark, true, 0.30, 5.0, -4.5, Color(0.55, 0.95, 1.0)); _pool("heal", 6, 16, 1.0, tex.spark, true, 0.2, 1.4, -2.5, Color(0.5, 1.0, 0.55))
 	_pool("trail", 40, 5, 1.3, tex.smoke, false, 0.75, 0.7, -0.5, Color(0.92, 0.88, 0.88, 0.7))
 	for i in CHUNKS:
@@ -45,7 +45,7 @@ func _pool(id: String, n: int, amount: int, life: float, t: Texture2D, add: bool
 	pools[id] = []; next[id] = 0
 	for i in n:
 		var p := GPUParticles3D.new(); var pm := ParticleProcessMaterial.new(); pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE; pm.emission_sphere_radius = 0.15 if size < 1.0 else 0.5; pm.direction = Vector3.UP; pm.spread = 75.0; pm.initial_velocity_min = speed * 0.35; pm.initial_velocity_max = speed; pm.gravity = Vector3(0, -grav, 0); pm.damping_min = 1.0; pm.damping_max = 3.0; pm.angle_min = -180; pm.angle_max = 180; pm.angular_velocity_min = -60; pm.angular_velocity_max = 60; pm.scale_min = 0.5; pm.scale_max = 1.2; pm.color = col
-		var g := Gradient.new(); g.set_color(0, Color(1, 1, 1, 1)); g.set_color(1, Color(1, 1, 1, 0)); g.add_point(0.12, Color(1, 1, 1, 1)); if id == "fire": g.set_color(2, Color(0.12, 0.05, 0.05, 0)); g.add_point(0.45, Color(0.9, 0.42, 0.2, 0.95)); g.add_point(0.75, Color(0.22, 0.10, 0.10, 0.6))
+		var g := Gradient.new(); g.set_color(0, Color(1, 1, 1, 1)); g.set_color(1, Color(1, 1, 1, 0)); g.add_point(0.12, Color(1, 1, 1, 1)); if id == "fire": g.set_color(2, Color(0.12, 0.05, 0.05, 0)); g.add_point(0.42, Color(0.95, 0.34, 0.05, 0.97)); g.add_point(0.75, Color(0.22, 0.10, 0.10, 0.6))
 		var gt := GradientTexture1D.new(); gt.gradient = g; pm.color_ramp = gt; var sc := Curve.new(); sc.add_point(Vector2(0, 0.45 if size > 1.0 else 1.0)); sc.add_point(Vector2(1, 1.3 if size > 1.0 else 0.2)); var ct := CurveTexture.new(); ct.curve = sc; pm.scale_curve = ct
 		p.process_material = pm; var q := QuadMesh.new(); q.size = Vector2.ONE * size; q.material = mat; p.draw_pass_1 = q; p.amount = amount; p.lifetime = life; p.one_shot = true; p.explosiveness = 0.95 if life < 2.0 else 0.8; p.emitting = false; p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; p.visibility_aabb = AABB(Vector3.ONE * -8, Vector3.ONE * 16); add_child(p); pools[id].append(p)
 func emit(id: String, pos: Vector3, normal := Vector3.UP, col = null, sc := 1.0) -> void:
