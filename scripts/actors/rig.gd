@@ -22,6 +22,7 @@ var weapon_mount := Node3D.new()
 var weapon_mesh: MeshInstance3D
 var rocket_mesh: MeshInstance3D
 var hand_item: MeshInstance3D
+var hand_item_l: MeshInstance3D
 var wings: Array[Node3D] = []
 var lower := ""
 var upper := ""
@@ -51,7 +52,7 @@ func setup(hero_id: String, cloth = null) -> void:
 	weapon_mesh = MeshInstance3D.new(); weapon_mount.add_child(weapon_mesh)
 	rocket_mesh = Assets.inst("rocket"); rocket_mesh.position = Vector3(0, 0.085, -0.40); rocket_mesh.visible = false; weapon_mount.add_child(rocket_mesh)
 	mod = RigModifier.new(); mod.rig = self; skel.add_child(mod)
-	hand_item = MeshInstance3D.new(); attach(hand_item, "hand_r")
+	hand_item = MeshInstance3D.new(); attach(hand_item, "hand_r"); hand_item_l = MeshInstance3D.new(); attach(hand_item_l, "hand_l")
 	if Assets.meshes.has("vest_m"): _gear(h, cloth if cloth else h.cloth)
 
 func _mat(id: String, h: Dictionary) -> ShaderMaterial:

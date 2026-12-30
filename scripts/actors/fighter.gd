@@ -102,13 +102,14 @@ func shake(a: float) -> void: if ctl and ctl.has_method("shake"): ctl.shake(a)
 
 # ---- inventory
 func _refresh() -> void:
-	reload_t = 0.0; use_t = 0.0; draw_t = 0.32; rig.hand_item.mesh = null; rig.mod.left_free = 0.0
+	reload_t = 0.0; use_t = 0.0; draw_t = 0.32; rig.hand_item.mesh = null; rig.hand_item_l.mesh = null; rig.mod.left_free = 0.0
 	if building or (not tool_on and slots[slot].is_empty()): rig.set_weapon("")
 	elif tool_on: rig.set_weapon(""); rig.hand_item.mesh = Assets.mesh("pickaxe"); rig.hand_item.transform = Transform3D(Basis.IDENTITY, Vector3.ZERO)
 	else:
 		var it: Dictionary = slots[slot]
 		if Weapons.is_gun(it): rig.set_weapon(it.id, G.GRADE_COL[it.grade]); rig.rocket_mesh.visible = it.id == "launcher" and it.mag > 0
-		else: rig.set_weapon(""); rig.hand_item.mesh = Assets.mesh(it.id); rig.hand_item.set_instance_shader_parameter("tint_a", Color(0.4, 0.8, 1.0) if it.id == "shieldcell" else Color.WHITE)
+		else:
+			rig.set_weapon(""); var h := rig.hand_item if it.id == "grenade" else rig.hand_item_l; h.mesh = Assets.mesh(it.id); h.position = Vector3(0, 0.06, 0); h.set_instance_shader_parameter("tint_a", Color(0.4, 0.8, 1.0) if it.id == "shieldcell" else Color.WHITE)
 	inventory_changed.emit()
 func select(i: int) -> void:
 	if state == DEAD or i < 0 or i > 4: return
@@ -462,13 +463,13 @@ func _animate(dt: float) -> void:
 	tilt = lerpf(tilt, prone, 1.0 - exp(-7.0 * dt)); rig.rotation.x = -tilt; rig.position = Vector3(0, 0.95, 0) - rig.basis * Vector3(0, 0.95, 0) if tilt > 0.01 else Vector3.ZERO
 	lean = lean.lerp(lean_t, 1.0 - exp(-8.0 * dt)); m.lean = lean; rig.play_lower(clip, rate)
 	if state in [GROUND, AIR]:
-		if use_t > 0.0: up = "consume"
+		if use_t > 0.0: up = "consume" if cur().get("id", "") == "shieldcell" else "interact"
 		elif swing_t > 0.0: up = "chop"; urate = 1.5
 		elif not cur().is_empty() and cur().id == "grenade" and fire_t > 0.0: up = "grenade"; urate = 1.5
 		elif rig.upper == "interact" and rig.upper_goal > 0.0 and rig.upper_w < 0.98: up = "interact"
 	if up != "": rig.play_upper(up, urate)
 	rig.upper_goal = 1.0 if up != "" else 0.0
-	m.hold = cur().id if armed else m.hold; m.ik_w = move_toward(m.ik_w, 1.0 if armed and draw_t < 0.22 else 0.0, dt * 9.0); rig.weapon_mount.visible = armed; rig.hand_item.visible = state in [GROUND, AIR, SLIDE]; m.aim_w = move_toward(m.aim_w, 1.0 if aiming else 0.0, dt * 8.5); m.sprint_w = move_toward(m.sprint_w, 1.0 if armed and i_sprint and sp > 6.0 and not aiming else 0.0, dt * 6.0)
+	m.hold = cur().id if armed else m.hold; m.ik_w = move_toward(m.ik_w, 1.0 if armed and draw_t < 0.22 else 0.0, dt * 9.0); rig.weapon_mount.visible = armed; rig.hand_item.visible = state in [GROUND, AIR, SLIDE]; rig.hand_item_l.visible = rig.hand_item.visible; m.aim_w = move_toward(m.aim_w, 1.0 if aiming else 0.0, dt * 8.5); m.sprint_w = move_toward(m.sprint_w, 1.0 if armed and i_sprint and sp > 6.0 and not aiming else 0.0, dt * 6.0)
 	m.pitch = i_pitch if armed or state == GROUND else 0.0; m.twist = clampf(wrapf(i_yaw - body_yaw, -PI, PI), -1.35, 1.35) if armed and (aiming or not i_sprint) else lerpf(m.twist, 0.0, 0.2); m.recoil = recoil
 	m.left_free = 0.0
 	if reload_t > 0.0 and gun(): var k: float = 1.0 - reload_t / def().reload; m.left_free = smoothstep(0.05, 0.3, k) * (1.0 - smoothstep(0.62, 0.9, k))
