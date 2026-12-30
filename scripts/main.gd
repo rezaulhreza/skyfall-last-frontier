@@ -1,0 +1,15 @@
+extends Node
+## Entry point. Dev flags after `--`: view=<glb set>, see scripts/tools/viewer.gd.
+func _ready() -> void:
+	var args := {}
+	for a in OS.get_cmdline_user_args():
+		var kv := a.trim_prefix("--").split("=")
+		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	if args.has("view"):
+		var v = load("res://scripts/tools/viewer.gd").new()
+		v.args = args
+		add_child(v)
+	elif args.has("chars"):
+		var v = load("res://scripts/tools/char_view.gd").new()
+		v.args = args
+		add_child(v)

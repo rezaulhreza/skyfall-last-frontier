@@ -1,0 +1,35 @@
+import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from kit import *
+reset(); P=lambda f,c,**k: Part(f,c,**{'vox':.10,**k}); MT=dict(metal=.75,rough=.4); PL=dict(tex='plaster',rough=.85)
+# gravity reactor: pedestal ring + separate spinning rings and core
+build('core_base',[P(D(rev([(0,0),(9,0),(8.6,.5),(7.6,.6),(7.3,1.2),(5.2,1.3),(5.0,.7),(0,.7)],r=.04),*[T(box((1.3,3,3),(0,0,8),.1),(0,0,0),(0,a,0)) for a in range(0,360,90)]),WHITE,tris=3000,maxe=1.6,**PL),
+ P(U(*[T(U(curve([(7.2,.4,0),(7.6,3.5,0),(6.4,7.0,0),(4.2,9.0,0)],[.62,.50,.38,.20]),box((.55,.9,.7),(7.3,1.1,0),.15),k=.2),(0,0,0),(0,45+90*i,0)) for i in range(4)]),NAVY,tris=3200,rough=.4,metal=.4),
+ P(U(*[T(U(*[tor(.60-.07*j,.075,(7.42-.32*j*j*.16,2.0+1.25*j,0)) for j in range(4)]),(0,0,0),(0,45+90*i,0)) for i in range(4)]),COPPER,vox=.06,tris=2600,**MT),P(U(tor(4.4,.10,(0,.74,0)),tor(2.9,.07,(0,.74,0)),*[T(sphere(.28,(4.15,9.05,0)),(0,0,0),(0,45+90*i,0)) for i in range(4)]),GLOW,emit=1,ao=0,vox=.06,tris=2000)],R=11)
+build('core_ring',[P(D(tor(1.,.075,(0,0,0),'y',1.5),*[T(box((.045,.3,.06),(1.05,0,0),.01),(0,0,0),(0,a,0)) for a in range(0,360,30)]),COPPER,vox=.016,tris=1900,**MT),P(tor(.945,.022,(0,0,0),'y',2.),GLOW,emit=1,ao=0,vox=.014,tris=900)],R=1.3)
+build('core_orb',[P(wob(sphere(1.),.05,3.,2),lambda p,n:V(.45,.95,1.)*(.6+.4*np.sin(p[:,1:2]*6+p[:,0:1]*4)),emit=1,ao=0,vox=.05,tris=1400,edge=2.)],R=1.4)
+# observatory: rotunda with doorways, slit dome and telescope
+rot=lambda p: np.maximum(np.abs(np.hypot(p[...,0],p[...,2])-9.0)-.22,np.abs(p[...,1]-2.5)-2.5)
+doors=[T(U(box((1.3,1.5,2),(0,1.5,9),.02),T(cyl(1.3,2.,(0,0,0),'z'),(0,3.0,9))),(0,0,0),(0,a,0)) for a in(0,120,240)]; wins=[T(U(box((.55,.8,2),(0,2.3,9),.02),T(cyl(.55,2.,(0,0,0),'z'),(0,3.1,9))),(0,0,0),(0,a,0)) for a in(30,60,90,150,180,210,270,300,330)]
+build('obs_wall',[P(D(rot,*doors,*wins),WHITE,tint=1,vox=.11,tris=5200,maxe=1.2,**PL),P(D(U(tor(9.05,.32,(0,5.0,0),'y',1.2),tor(9.1,.26,(0,.15,0),'y',1.6)),*doors),SAND,tris=1800,**PL),P(U(*[T(U(cyl(.26,2.4,(0,2.5,9.55),'y',.05),box((.42,.18,.42),(0,4.95,9.55),.05),box((.42,.16,.42),(0,.16,9.55),.05)),(0,0,0),(0,a+15,0)) for a in range(0,360,30)]),WHITE,vox=.07,tris=3600,**PL)],R=11)
+def dcol(p,n): a=np.arctan2(p[:,2],p[:,0]); s=(np.abs(((a/tau*24)%1)-.5)<.07)[:,None]; return np.where(s,V(1.,.80,.45),V(1,1,1))
+build('obs_dome',[P(D(I(shell(sphere(9.05),.16),box((10,10,10),(0,10.0,0))),box((1.15,12,10),(0,4,-10),.05)),dcol,tint=2,vox=.13,tris=5200,rough=.35,metal=.2,maxe=1.1),P(U(mir(I(D(shell(sphere(9.25),.14),box((1.15,20,20),(0,0,0))),box((1.4,10,10),(0,10,-10)))),tor(9.1,.24,(0,.0,0))),COPPER,vox=.12,tris=2600,**MT)],R=11)
+build('telescope',[P(T(U(cyl(.85,2.8,(0,0,0),'z',.1),cyl(1.05,.5,(0,0,-2.6),'z',.12),cyl(.55,1.,(0,0,3.2),'z',.08)),(0,4.6,-.6),(38,0,0)),WHITE,tris=1800,rough=.4),P(T(U(*[tor(.9,.08,(0,0,z),'z') for z in(-1.6,-.4,.8,2.0)],cyl(.3,.5,(0,.0,4.2),'z',.05)),(0,4.6,-.6),(38,0,0)),COPPER,vox=.06,tris=1800,**MT),P(T(cyl(.88,.03,(0,0,-3.02),'z'),(0,4.6,-.6),(38,0,0)),(.45,.8,1.),emit=.8,ao=0,tris=160),P(U(rev([(0,0),(2.2,0),(1.9,.5),(1.1,.8),(.8,2.6),(0,2.6)],r=.03),mir(box((.18,1.5,.5),(1.15,3.9,0),.1)),box((1.2,.3,.6),(0,2.7,0),.1)),NAVY,tris=1300,metal=.4,rough=.45)],R=8)
+build('lighthouse',[P(U(rev([(0,-1),(2.6,-1),(2.6,.6),(2.2,.9),(1.45,11.0),(0,11.0)],r=.04)),lambda p,n:np.where((np.floor((p[:,1]+.4)/2.4)%2==0)[:,None],V(1,1,1),V(.92,.42,.34)),vox=.12,tris=1600,maxe=.8,**PL),P(U(cyl(2.1,.14,(0,11.1,0),'y',.05),*[T(cap((1.95,11.1,0),(1.95,12.1,0),.05),(0,0,0),(0,a,0)) for a in range(0,360,30)],tor(1.95,.06,(0,12.1,0)),*[T(cap((1.0,11.2,0),(1.0,13.2,0),.06),(0,0,0),(0,a,0)) for a in range(0,360,60)]),DARK,vox=.06,tris=2600,**MT),P(cyl(.62,.75,(0,12.2,0),'y',.2),(1.,.80,.45),emit=1,ao=0,tris=300),P(U(I(ell((1.35,1.25,1.35),(0,13.2,0)),box((3,3,3),(0,16.2,0))),cap((0,14.3,0),(0,15.6,0),.06),sphere(.16,(0,15.2,0))),TURQ,vox=.07,tris=900,rough=.35,metal=.3)],R=17)
+build('turbine',[P(cone((0,-.5,0),(0,15,0),.62,.32),WHITE,tris=500,maxe=2.,**PL),P(U(cap((0,15.2,.9),(0,15.2,-.8),.62),tor(.5,.09,(0,1.2,0)),tor(.45,.09,(0,8,0)),k=.0),COPPER,tris=1200,**MT)],R=18)
+bl=lambda a:T(ext([(-.18,.4),(-.42,1.4),(-.34,4.2),(-.08,6.8),(.06,6.8),(.20,3.8),(.22,.4)],.10,'z',r=.05),(0,0,0),(0,12,a))
+build('turbine_blades',[P(U(bl(0),bl(120),bl(240)),WHITE,vox=.05,tris=1800,rough=.4),P(U(ell((.62,.62,.85),(0,0,-.1))),CORAL,tris=500,rough=.4)],R=8)
+tr=lambda a,b,r=.09:cap(a,b,r)
+def lattice(h,w):
+    o=[tr((x*w,0,z*w),(x*w,h,z*w),.12) for x in(-1,1) for z in(-1,1)]; n=int(h/2)
+    for i in range(n):
+        y=h*i/n; y2=h*(i+1)/n
+        for s in(-1,1): o+=[tr((-w,y,s*w),(w,y2,s*w),.06),tr((s*w,y,-w),(s*w,y2,w),.06),tr((-w,y2,s*w),(w,y2,s*w),.06),tr((s*w,y2,-w),(s*w,y2,w),.06)]
+    return o
+build('crane',[P(U(*lattice(14,.9)),OCHRE,tint=1,vox=.07,tris=5200,rough=.6,metal=.3),P(U(*[tr((x,15.0+dy,z),(x+2,15.0+dy2,z2),.07) for x in range(-5,13,2) for dy,dy2,z,z2 in((0,0,-.6,-.6),(0,0,.6,.6),(1.3,1.3,0,0),(0,1.3,-.6,0),(1.3,0,0,.6))],tr((0,16.3,0),(0,18.5,0),.14),tr((0,18.5,0),(11,16.3,0),.04),tr((0,18.5,0),(-5,16.3,0),.04)),OCHRE,tint=1,vox=.07,tris=5000,rough=.6,metal=.3),P(U(box((1.1,1.0,1.2),(1.3,14.2,1.2),.12),box((1.3,.9,1.1),(-4.3,14.6,0),.1)),NAVY,tris=600,rough=.5),P(U(cap((9.5,15,0),(9.5,8.3,0),.06),curve([(9.5,8.4,0),(9.5,8.0,.0),(9.8,7.6,0),(9.5,7.3,0),(9.25,7.5,0)],[.10]*5)),DARK,vox=.035,tris=900,**MT)],R=20)
+# transport aircraft that carries the fighters in
+hull=lambda p:(lambda z:(np.hypot(p[...,0]/1.25,(p[...,1])/1.0)-2.6*np.sqrt(np.clip(1-np.clip((np.abs(z)-5)/6.5,0,1)**2,0,1))-.02))(p[...,2])*.6
+build('carrier',[P(D(I(hull,box((9,9,11.4),(0,0,0),.5)),box((1.9,1.4,4),(0,-.7,11.5),.3)),WHITE,tint=1,vox=.16,tris=3600,rough=.45,maxe=1.6),P(I(off(hull,.05),box((9,.55,14),(0,.35,0),.02)),CORAL,vox=.16,tris=1500,rough=.45,maxe=1.6),P(I(off(hull,.08),box((2.3,.8,2.2),(0,1.75,-8.3),.3)),(.20,.45,.62),vox=.12,tris=700,rough=.08,metal=.4,emit=.15),
+ P(mir(U(ext([(2.4,-2.6),(11.5,-.4),(12.2,1.4),(11.2,2.4),(2.4,3.6)],.26,'y',c=.9,r=.2),ext([(1.0,8.2),(5.2,9.8),(5.4,11.3),(1.0,11.2)],.16,'y',c=1.6,r=.12))),WHITE,vox=.15,tris=1500,rough=.45,maxe=1.8),P(ext([(7.2,1.6),(9.3,5.6),(11.3,5.7),(11.0,1.6)],.18,'x',r=.12),CORAL,vox=.14,tris=600,rough=.45),
+ P(mir(U(*[D(cyl(1.35,.75,(x,.9,-.2),'y',.18),cyl(1.05,1.2,(x,.9,-.2),'y')) for x in(5.4,9.2)])),NAVY,vox=.10,tris=2400,**MT),P(mir(U(*[U(tor(1.02,.10,(x,.5,-.2)),cyl(.3,.4,(x,.9,-.2),'y',.1)) for x in(5.4,9.2)])),GLOW,emit=1,ao=0,vox=.08,tris=1600)],R=15)
+build('gate',[P(D(U(box((5.2,3.6,.9),(0,3.6,0),.08),box((5.5,.3,1.15),(0,7.2,0),.08),*[box((.75,4.5,1.15),(x,4.5,0),.08) for x in(-4.7,4.7)]),U(box((2.3,3,3),(0,1.8,0)),cyl(2.3,3,(0,3.6,0),'z'))),CREAM,tint=1,tris=2600,maxe=1.,**PL),P(U(*[I(ell((1.0,1.2,1.0),(x,9.0,0)),box((9,9,9),(0,18.0,0))) for x in(-4.7,4.7)]),TURQ,tris=900,rough=.35,metal=.2),P(D(cyl(2.75,.98,(0,3.6,0),'z',.05),U(cyl(2.35,3,(0,3.6,0),'z'),box((4,3.,3),(0,.6,0)))),TERRA,tris=900,**PL),P(U(tor(.75,.08,(0,6.5,-.95),'z'),tor(.75,.08,(0,6.5,.95),'z')),GLOW,emit=1,ao=0,vox=.06,tris=900)],R=11,floor=0)
+export('landmarks')

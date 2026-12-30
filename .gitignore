@@ -1,0 +1,7 @@
+.godot/
+art/tex_raw/
+build/
+*.blend1
+.DS_Store
+shots/
+art/third_party/
