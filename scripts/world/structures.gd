@@ -23,7 +23,7 @@ func edges_of(k: Vector4i, dir := 0) -> Array:
 		5: return [Vector4i(i, l, j, 0)]
 		6: return [Vector4i(i, l, j, 1)]
 		3:
-			var e := [Vector4i(i, l, j + 1, 0), Vector4i(i, l, j, 1), Vector4i(i, l, j, 0), Vector4i(i + 1, l, j, 1)] # low edge for dir 0..3
+			var e := [Vector4i(i, l, j + 1, 0), Vector4i(i + 1, l, j, 1), Vector4i(i, l, j, 0), Vector4i(i, l, j, 1)] # low edge for dir 0..3
 			var a: Vector4i = e[dir]; var b: Vector4i = e[(dir + 2) % 4]; b.y += 1; return [a, b]
 	return []
 func xf(k: Vector4i, dir := 0) -> Transform3D:
@@ -63,11 +63,16 @@ func add(kind: String, k: Vector4i, dir := 0, tint := Color.WHITE, trim := Color
 	for e in p.edges:
 		if not by_edge.has(e): by_edge[e] = []
 		by_edge[e].append(p)
+	if kind == "b_wall": # fill the gap between the wall and uneven ground
+		var gap := k.y * STOREY - G.world.ground(t.origin.x, t.origin.z)
+		if gap > 0.12 and gap < 2.9 and not pieces.has(Vector4i(k.x, k.y - 1, k.z, k.w)):
+			var m := Assets.inst(kind, tint, trim); m.scale.y = (gap + 0.5) / 3.0; m.position.y = -gap - 0.5; p.add_child(m)
+			var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(4, gap + 0.5, 0.28); cs.shape = bx; cs.position.y = -(gap + 0.5) * 0.5; p.add_child(cs)
 	_nav(p, true); return p
 
 func _nav(p: Piece, on: bool) -> void:
 	var t := xf(p.key, p.dir); var y := G.world.ground(t.origin.x, t.origin.z)
-	if y < -900.0 or absf(y - t.origin.y) > 1.3: return
+	if y < -900.0 or t.origin.y - y > 2.8 or y - t.origin.y > 1.6: return
 	if p.key.w == 1 or p.key.w == 2:
 		var gap := [2] if p.kind == "wall_door" else [1, 2, 3] if p.kind == "wall_arch" else []
 		for c in 5: if not c in gap: G.nav.block(G.nav.cell(Vector3(p.key.x * 4 + OFF + (c if p.key.w == 1 else 0), 0, p.key.z * 4 + OFF + (0 if p.key.w == 1 else c)) + Vector3(0.01, 0, 0.01)), on)
@@ -78,7 +83,8 @@ func grounded(p: Piece) -> bool:
 	var t := xf(p.key, p.dir).origin; var y := p.key.y * STOREY
 	if p.key.w == 4 or p.key.w >= 5: return false
 	var pts := [t] if p.key.w in [1, 2] else [t, t + Vector3(1.7, 0, 0), t - Vector3(1.7, 0, 0), t + Vector3(0, 0, 1.7), t - Vector3(0, 0, 1.7)]
-	for q in pts: if G.world.ground(q.x, q.z) > y - 0.75: return true
+	var reach := 2.7 if p.kind.begins_with("b_") else 0.75
+	for q in pts: if G.world.ground(q.x, q.z) > y - reach: return true
 	return false
 
 func neighbours(p: Piece) -> Array:
@@ -101,7 +107,7 @@ func check(start: Array) -> Array:
 		cur = nxt
 	return seen.keys().filter(func(p): return seen[p] > SPAN)
 func supported(k: Vector4i, dir: int) -> bool: # would a new piece here stand on its own?
-	var t := Piece.new(); t.key = k; t.dir = dir; t.edges = edges_of(k, dir); var ok := grounded(t)
+	var t := Piece.new(); t.key = k; t.dir = dir; t.kind = "b_"; t.edges = edges_of(k, dir); var ok := grounded(t)
 	if not ok:
 		pieces[k] = t; for e in t.edges: if not by_edge.has(e): by_edge[e] = []
 		for e in t.edges: by_edge[e].append(t)
@@ -161,13 +167,16 @@ func _building(b: Dictionary) -> void:
 	for l in f + 1:
 		for i in w: for j in d:
 			var hole: bool = l > 0 and Vector2i(i, j) == st and (l < f or b.roof in ["flat", "tower"])
-			if not hole: add("floor", Vector4i(i0 + i, l0 + l, j0 + j, 0), 0)
+			if hole: # stairs come up through one half, the other half is the landing
+				var h := add("floor", Vector4i(i0 + i, l0 + l, j0 + j, 0), 0); h.scale.z = 0.5; h.position.z += 1.0
+			else: add("floor", Vector4i(i0 + i, l0 + l, j0 + j, 0), 0)
 		if l == f: break
-		if f > 1 or b.roof in ["flat", "tower"]: add("stairs", Vector4i(i0 + st.x, l0 + l, j0 + st.y, 3), 1 if l % 2 == 0 else 3, Color.WHITE, trim)
+		if l + 1 < f or b.roof in ["flat", "tower"]:
+			var q := add("stairs", Vector4i(i0 + st.x, l0 + l, j0 + st.y, 3), 1, Color.WHITE, trim); q.position.z -= 1.0
 		for i in w:
 			for s in 2: _wall(b, r, Vector4i(i0 + i, l0 + l, j0 + (d if s else 0), 1), s, l, door_side == s and i == w - 1 or (l == 0 and i == w - 1 and r.randf() < 0.45), tint, trim)
 		for j in d:
-			for s in 2: _wall(b, r, Vector4i(i0 + (w if s else 0), l0 + l, j0 + j, 2), s, l, door_side == s + 2 and j == 0 or (l == 0 and s == 1 and r.randf() < 0.35), tint, trim)
+			for s in 2: _wall(b, r, Vector4i(i0 + (w if s else 0), l0 + l, j0 + j, 2), s, l, door_side == s + 2 and j == (st.y + 1) % d or (l == 0 and s == 1 and j != st.y and r.randf() < 0.35), tint, trim)
 	var top := l0 + f
 	if b.roof in ["flat", "tower"]:
 		for i in w: for s in 2: add("parapet", Vector4i(i0 + i, top, j0 + (d if s else 0), 5), s, tint)

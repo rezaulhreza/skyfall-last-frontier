@@ -17,3 +17,7 @@ func _ready() -> void:
 		var v = load("res://scripts/tools/fly.gd").new()
 		v.args = args
 		add_child(v)
+	elif args.has("sim"):
+		var v = load("res://scripts/tools/sim.gd").new()
+		v.args = args
+		add_child(v)

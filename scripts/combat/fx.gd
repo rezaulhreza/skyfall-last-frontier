@@ -20,6 +20,7 @@ func _ready() -> void:
 	_pool("dust", 14, 14, 1.5, tex.smoke, false, 1.6, 2.2, -0.6, Color(1, 1, 1, 0.55)); _pool("smoke", 6, 26, 2.4, tex.smoke, false, 3.2, 3.0, -1.2, Color(0.30, 0.27, 0.32, 0.8))
 	_pool("fire", 6, 22, 0.55, tex.smoke, true, 2.4, 7.5, 0.0, Color(1.0, 0.52, 0.16)); _pool("spark", 16, 12, 0.45, tex.spark, true, 0.16, 7.0, 12.0, Color(1.0, 0.78, 0.4)); _pool("chip", 16, 9, 0.7, tex.chip, false, 0.13, 4.5, 14.0, Color(1, 1, 1))
 	_pool("flash", 12, 3, 0.07, tex.star, true, 0.55, 0.4, 0.0, Color(1.0, 0.80, 0.45)); _pool("grav", 10, 26, 1.0, tex.spark, true, 0.26, 3.2, -5.0, Color(0.45, 1.0, 0.92)); _pool("elim", 4, 60, 1.6, tex.spark, true, 0.30, 5.0, -4.5, Color(0.55, 0.95, 1.0)); _pool("heal", 6, 16, 1.0, tex.spark, true, 0.2, 1.4, -2.5, Color(0.5, 1.0, 0.55))
+	_pool("trail", 40, 5, 1.3, tex.smoke, false, 0.75, 0.7, -0.5, Color(0.92, 0.88, 0.88, 0.7))
 	for i in CHUNKS:
 		var b := RigidBody3D.new(); b.collision_layer = 0; b.collision_mask = G.L_TERRAIN | G.L_STRUCT; b.freeze = true; b.visible = false; b.mass = 4.0; var m := MeshInstance3D.new(); m.name = "m"; b.add_child(m)
 		var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(0.5, 0.4, 0.16); c.shape = s; b.add_child(c); add_child(b); chunks.append(b); chunk_t.append(0.0)

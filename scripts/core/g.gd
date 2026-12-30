@@ -4,6 +4,7 @@ static var world: World
 static var structures: Structures
 static var nav: Nav
 static var fx: FX
+static var ball: Ballistics
 static var battle: Node
 static var hud: CanvasLayer
 static var player: Fighter
