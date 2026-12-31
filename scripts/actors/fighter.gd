@@ -358,7 +358,7 @@ func _move(dt: float) -> void:
 		SKYFALL:
 			var dive := smoothstep(-0.35, -1.1, i_pitch); velocity.y = move_toward(velocity.y, -lerpf(26.0, 44.0, dive), 26.0 * dt); hv = hv.move_toward(mv * lerpf(17.0, 10.0, dive), 22.0 * dt); velocity.x = hv.x; velocity.z = hv.z; move_and_slide(); var a := altitude()
 			if a < 34.0 or (a > 150.0 and global_position.y < 40.0) or jump_buf > 0.0: jump_buf = 0.0; start_glide()
-			if is_on_floor(): _state(GROUND)
+			if is_on_floor() and altitude() < 3.0: _state(GROUND) # touching another fighter in the air is not a landing
 			return
 		GLIDE:
 			var p := clampf(i_pitch, -1.0, 0.45); var k := clampf((0.35 - p) / 1.2, 0.0, 1.0); var sp := lerpf(9.5, 21.0, k); var sink := lerpf(1.9, 12.5, k * k) * (0.4 if boots > 0.0 else 1.0); var f := flat_dir(); var side := f.cross(Vector3.UP); var fw := mv.dot(f)
@@ -406,6 +406,7 @@ func _move(dt: float) -> void:
 		if jump_buf > 0.0:
 			if is_on_wall_only() and wall_jumps < 3: var w := get_wall_normal(); velocity = Vector3(w.x, 0, w.z).normalized() * 6.8 + mv * 1.5 + Vector3.UP * 8.6; wall_jumps += 1; jump_buf = 0.0; Sfx.play3d("jump", global_position, -2.0); G.fx.dust(global_position + Vector3.UP * 0.6 - w * 0.3, 0.6)
 			elif altitude() > 3.2 and lift_lock < 0.25: jump_buf = 0.0; start_glide(); return
+	if state == AIR and velocity.y < -27.0 and altitude() < 190.0 and altitude() > 8.0: start_glide(); return # never a lethal fall over solid ground
 	velocity.y -= g * dt; fall_v = velocity.y; var pre := Vector3(velocity.x, 0, velocity.z); move_and_slide()
 	for i in get_slide_collision_count(): var c := get_slide_collision(i).get_collider(); if c is Movable: c.apply_impulse(-get_slide_collision(i).get_normal() * minf(pre.length(), 7.0) * 1.4 * sqrt(c.mass) * dt * 12.0, get_slide_collision(i).get_position() - c.global_position)
 	if state != AIR and is_on_wall() and mv.length() > 0.2: _step(pre, dt)
