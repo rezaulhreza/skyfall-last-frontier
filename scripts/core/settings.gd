@@ -38,7 +38,14 @@ func _event(k: String) -> InputEvent:
 	if k in ["LMB", "RMB", "MMB"]: var m := InputEventMouseButton.new(); m.button_index = {LMB = 1, RMB = 2, MMB = 3}[k]; m.device = -1; return m
 	var e := InputEventKey.new(); e.physical_keycode = OS.find_keycode_from_string(k); e.device = -1; return e
 func keys(a: String) -> Array: return binds.get(a, ACTIONS[a])
+func bind_menus() -> void: # the engine's menu actions have no controller events of their own
+	var m := {ui_accept = ["CROSS"], ui_cancel = ["CIRCLE"], ui_up = ["UP", JOY_AXIS_LEFT_Y, -1.0], ui_down = ["DOWN", JOY_AXIS_LEFT_Y, 1.0], ui_left = ["LEFT", JOY_AXIS_LEFT_X, -1.0], ui_right = ["RIGHT", JOY_AXIS_LEFT_X, 1.0]}
+	for a in m:
+		for e in InputMap.action_get_events(a): if e is InputEventJoypadButton or e is InputEventJoypadMotion: InputMap.action_erase_event(a, e)
+		InputMap.action_add_event(a, _event(m[a][0])); InputMap.action_set_deadzone(a, 0.5)
+		if m[a].size() > 1: var s := InputEventJoypadMotion.new(); s.axis = m[a][1]; s.axis_value = m[a][2]; s.device = -1; InputMap.action_add_event(a, s)
 func bind_all() -> void:
+	bind_menus()
 	for a in ACTIONS:
 		if InputMap.has_action(a): InputMap.erase_action(a)
 		InputMap.add_action(a, 0.35)
