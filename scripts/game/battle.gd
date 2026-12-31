@@ -157,12 +157,16 @@ func _eliminated(f: Fighter, by: Fighter, how: String) -> void:
 	if by == player and f != player: Sfx.ui("elim_ui", 0.0); Settings.rumble(0.5, 0.8, 0.25); Settings.stats.elims += int(not auto)
 	if f == player: place = alive + 1; phase = OVER; ctl.enabled = false; Engine.time_scale = 0.35 if not auto else Engine.time_scale; _end(false, by)
 	elif alive == 1 and player.alive(): place = 1; phase = OVER; _end(true, null)
+func _fireworks() -> void:
+	for i in 14:
+		if not is_instance_valid(player): return
+		var a := rng.randf() * TAU; fx.emit(["elim", "grav", "heal"][i % 3], player.global_position + Vector3(cos(a) * 2.6, rng.randf_range(2.2, 4.0), sin(a) * 2.6), Vector3.UP, [UI.GOLD, UI.TEAL, UI.CORAL][i % 3]); await get_tree().create_timer(0.35).timeout
 func _end(win: bool, by: Fighter) -> void:
 	if not auto: # simulated matches do not count
 		Settings.stats.matches += 1; Settings.stats.wins += int(win); Settings.stats.xp += 60 + (8 - place) * 25 + player.elims * 40 + (200 if win else 0); Settings.save()
 	if win:
 		Engine.time_scale = 0.3 if not auto else Engine.time_scale; Sfx.ui("victory", 2.0); await get_tree().create_timer(1.1, true, false, true).timeout; Engine.time_scale = 1.0 if not auto else Engine.time_scale; Sfx.ui("vo_victory", 0.0, 1.0, "Voice"); ctl.enabled = false; player.building = false; player.tool_on = false; player.set("i_move", Vector3.ZERO)
-		if player.is_on_floor(): player.pose = "victory"; player.rig.set_weapon(""); player.state = Fighter.POSE; for s in world.shards.values(): s.set_physics_process(false)
+		if player.is_on_floor(): player.pose = "victory"; player.rig.set_weapon(""); player.state = Fighter.POSE; _fireworks(); get_tree().create_timer(2.4).timeout.connect(func(): if is_instance_valid(player): player.pose = "arm_pump"); for s in world.shards.values(): s.set_physics_process(false)
 	else:
 		Sfx.ui("defeat", 0.0); await get_tree().create_timer(1.6, true, false, true).timeout; Engine.time_scale = 1.0 if not auto else Engine.time_scale; Sfx.ui("vo_defeat", 0.0, 1.0, "Voice"); if is_instance_valid(by) and by.alive() and by != player: ctl.spectate = by
 	finished.emit(win, place)

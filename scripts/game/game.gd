@@ -40,7 +40,7 @@ func _process(dt: float) -> void:
 	t += dt
 	if battle and battle.ready_ok and not busy:
 		Music.intensity(_heat()); if screen == "" and Input.is_action_just_pressed("pause"): pause_menu()
-		elif screen == "pause" and Input.is_action_just_pressed("pause"): resume()
+		elif screen == "pause" and (Input.is_action_just_pressed("pause") or Input.is_action_just_released("ui_cancel")): resume()
 	if stage and cam: var k := 1.0 - exp(-4.0 * dt); cam.global_transform = cam.global_transform.interpolate_with(cam_goal * Transform3D(Basis.from_euler(Vector3(sin(t * 0.31) * 0.006, sin(t * 0.23) * 0.012, 0)), Vector3(sin(t * 0.27) * 0.05, sin(t * 0.4) * 0.03, 0)), k)
 	if screen in ["settings", "fighters", "controls"] and Input.is_action_just_pressed("ui_cancel") and rebind == "": _back()
 func _heat() -> String:
@@ -50,8 +50,8 @@ func _heat() -> String:
 	if p.clock - p.last_hit_t < 8.0 or p.fire_t > -5.0 and p.gun(): return "combat"
 	return "calm"
 func pause_menu() -> void:
-	screen = "pause"; get_tree().paused = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; paused_by_menu = true; var p := _side("Paused", 420); var first := UI.button("Resume", resume); p.add_child(first); p.add_child(UI.button("Settings", settings)); p.add_child(UI.button("Controls", controls)); p.add_child(UI.button("Leave match", func(): menu())); first.grab_focus.call_deferred(); _foot()
-func resume() -> void: _clear(); get_tree().paused = false; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	hud.hide_ui = true; screen = "pause"; get_tree().paused = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; paused_by_menu = true; var p := _side("Paused", 420); var first := UI.button("Resume", resume); p.add_child(first); p.add_child(UI.button("Settings", settings)); p.add_child(UI.button("Controls", controls)); p.add_child(UI.button("Leave match", func(): menu())); first.grab_focus.call_deferred(); _foot()
+func resume() -> void: hud.hide_ui = false; _clear(); get_tree().paused = false; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 func _results(win: bool, place: int) -> void:
 	hud.hide_ui = true; Music.play("victory" if win else "menu"); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; _clear(); screen = "results"; var p := battle.player; var v := _side("Champion of Skyfall" if win else "Finished %s of 8" % _nth(place), 640, 46 if win else 38)
 	v.add_child(UI.label("You outlasted all seven rivals." if win else "Survived %d min %02d s" % [int(p.alive_time) / 60, int(p.alive_time) % 60], 24, null, UI.GOLD if win else UI.DIM)); var g := GridContainer.new(); g.columns = 4; g.add_theme_constant_override("h_separation", 34)

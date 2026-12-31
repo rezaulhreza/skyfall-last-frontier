@@ -62,6 +62,11 @@ func think(dt: float) -> void:
 		else: f.reload()
 	for i in 5: if Input.is_action_just_pressed("slot%d" % (i + 1)): f.select(i)
 	_look(dt); f.i_yaw = yaw; f.i_pitch = pitch; _aim()
+func _podium(dt: float, p: Vector3) -> void: # swings round to the winner's face and keeps them right of the results
+	var first := orbit == 0.0; orbit += dt; ghost.visible = false; f.rig.visible = true; var a := yaw + 0.42 * sin(orbit * 0.22) - 0.25; var b := Basis(Vector3.UP, a); var d := 4.3
+	var h := G.world.ray(p + Vector3.UP * 1.3, p + Vector3.UP * 1.3 + b * Vector3(0, 0.1, -d - 0.3), G.L_SOLID, [f.get_rid()]); if h: d = maxf(2.2, h.position.distance_to(p + Vector3.UP * 1.3) - 0.3)
+	var o := p + b * Vector3(0, 1.05, -d); var goal := Transform3D(Basis.IDENTITY, o).looking_at(p + Vector3.UP * 1.0 + b * Vector3(d * 0.30, 0, 0)); cam.global_transform = goal if first else cam.global_transform.interpolate_with(goal, 1.0 - exp(-3.2 * dt)); cam.fov = 46.0
+	RenderingServer.global_shader_parameter_set("hero_pos", p)
 func _preview() -> void:
 	ghost.visible = f.building and enabled and not auto and f.alive() and f.state in [Fighter.GROUND, Fighter.AIR, Fighter.SLIDE]
 	if not ghost.visible: return
@@ -96,6 +101,8 @@ func _process(dt: float) -> void:
 	elif st == Fighter.RIDE: td = 26.0; ts = 0.0; tu = 6.0; tf = 66.0
 	elif st == Fighter.DEAD: td = 5.5; ts = 0.0; tu = 1.0
 	elif st == Fighter.SLIDE or (t.i_sprint and t.velocity.length() > 6.0): tf = 74.0; td = 3.6
+	if st == Fighter.POSE: _podium(dt, p); return
+	if G.battle.phase == Battle.OVER: ts = -1.15; td = maxf(td, 4.2) # leaves room for the results panel
 	var k := 1.0 - exp(-dt * (16.0 if aim else 9.0)); fov = lerpf(fov, tf, k); dist = lerpf(dist, td, k); side = lerpf(side, ts, k); up = lerpf(up, tu, k); trauma = maxf(0.0, trauma - dt * 1.9)
 	var y := yaw; var pi := pitch
 	if spectate: y = lerp_angle(cam.global_rotation.y, spectate.i_yaw, 1.0 - exp(-3.0 * dt)); pi = -0.18
