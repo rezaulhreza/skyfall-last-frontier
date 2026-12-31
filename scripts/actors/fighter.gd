@@ -81,6 +81,7 @@ var prev_vel := Vector3.ZERO
 var lean := Vector2.ZERO
 var lift_lock := 0.0
 var tilt := 0.0
+var swim_lift := 0.0        # floats the prone body at the water surface
 var rig: FighterRig
 var shape: CapsuleShape3D
 var col: CollisionShape3D
@@ -246,7 +247,7 @@ func _swing() -> void:
 	if G.battle: G.battle.noise(self, 24.0)
 func take_hit(d: float, by: Fighter, pos: Vector3, dir: Vector3, head := false) -> void:
 	if state == DEAD or state == RIDE or state == POSE or d <= 0.0: return
-	var had := shield > 0.0; var s := minf(shield, d); shield -= s; hp -= d - s; use_t = 0.0; rig.hit(); last_hit_t = clock; if by and by != self: last_hit_by = by; by.damage_done += d; by.dealt.emit(d, self, head, pos, had)
+	var had := shield > 0.0; var s := minf(shield, d); shield -= s; hp -= d - s; use_t = 0.0; rig.hit(); last_hit_t = clock; if by and by != self: last_hit_by = by; by.damage_done += minf(d, s + maxf(hp + d - s, 0.0)); by.dealt.emit(d, self, head, pos, had)
 	G.fx.emit("spark", pos, -dir, Color(0.4, 0.85, 1.0) if had else Color(1.0, 0.72, 0.5)); rig.set_flash(Color(0.45, 0.85, 1.0, 0.7) if had else Color(1.0, 0.45, 0.35, 0.7)); get_tree().create_timer(0.09).timeout.connect(func(): if is_instance_valid(rig): rig.set_flash(Color(1, 1, 1, 0)))
 	if had and shield <= 0.0: Sfx.play3d("shield_break", global_position, 1.0); G.fx.shock(global_position + Vector3.UP, 1.6, Color(0.35, 0.75, 1.0), 0.3)
 	else: Sfx.play3d("hit_shield" if had else "hit_body", pos, -3.0)
@@ -351,7 +352,7 @@ func _move(dt: float) -> void:
 			if k >= 1.0: velocity = mv * JOG; _state(GROUND)
 			return
 		ZIP:
-			var d: Vector3 = zip.b - zip.a; var l := d.length(); zip_k += zip_dir * 17.0 * dt / l; var out: bool = zip_k > 0.985 or zip_k < 0.015 or jump_buf > 0.0 or zip.has("dead"); global_position = global_position.lerp(zip.a + d * clampf(zip_k, 0, 1) - Vector3.UP * 2.25, 1.0 - exp(-16.0 * dt)); velocity = d / l * zip_dir * 11.0
+			var d: Vector3 = zip.b - zip.a; var l := d.length(); zip_k += zip_dir * 17.0 * dt / l; var out: bool = (zip_k > 0.985 if zip_dir > 0.0 else zip_k < 0.015) or jump_buf > 0.0 or zip.has("dead"); global_position = global_position.lerp(zip.a + d * clampf(zip_k, 0, 1) - Vector3.UP * 2.25, 1.0 - exp(-16.0 * dt)); velocity = d / l * zip_dir * 11.0
 			if out: jump_buf = 0.0; velocity.y = maxf(velocity.y, 0.0) + 6.0; soft_land = true; _state(AIR)
 			return
 		SKYFALL:
@@ -461,6 +462,7 @@ func _animate(dt: float) -> void:
 	rig.wing_goal = 1.0 if state == GLIDE else 0.0
 	var prone := 1.08 + clampf(-i_pitch, -0.2, 0.7) * 0.35 if state == GLIDE else 0.35 + smoothstep(-0.3, -1.1, i_pitch) * 0.9 if state == SKYFALL else 0.0
 	tilt = lerpf(tilt, prone, 1.0 - exp(-7.0 * dt)); rig.rotation.x = -tilt; rig.position = Vector3(0, 0.95, 0) - rig.basis * Vector3(0, 0.95, 0) if tilt > 0.01 else Vector3.ZERO
+	swim_lift = lerpf(swim_lift, (1.19 if Vector2(velocity.x, velocity.z).length() > 0.8 else 1.02) + sin(clock * 2.4) * 0.03 if state == SWIM else 0.0, 1.0 - exp(-6.0 * dt)); rig.position.y += swim_lift
 	lean = lean.lerp(lean_t, 1.0 - exp(-8.0 * dt)); m.lean = lean; rig.play_lower(clip, rate)
 	if state in [GROUND, AIR]:
 		if use_t > 0.0: up = "consume" if cur().get("id", "") == "shieldcell" else "interact"
